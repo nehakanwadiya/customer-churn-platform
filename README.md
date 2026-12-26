@@ -1,7 +1,7 @@
 # Customer Intelligence & Churn Prediction Platform
 
 An end-to-end machine learning system that predicts customer churn and turns the
-predictions into retention insights. Work in progress: Phase 1 (project setup).
+predictions into retention insights. Work in progress: Phase 2 (dataset validation).
 
 ## Datasets
 
@@ -12,6 +12,10 @@ predictions into retention insights. Work in progress: Phase 1 (project setup).
 
 The two datasets are never combined, and neither is stored in this repository.
 Download them from Kaggle under their own terms.
+
+Put `WA_Fn-UseC_-Telco-Customer-Churn.csv` directly in `data/raw/telco/`, then run
+`python -m scripts.validate_telco`. It writes
+[reports/telco_data_validation.md](reports/telco_data_validation.md).
 
 KKBox is large, so `configs/config.yaml` stores it in `D:/CICPP_data/kkbox`.
 Create that folder with `raw` and `processed` inside it, or change the two paths.
@@ -26,7 +30,7 @@ python -m scripts.verify_setup
 ```
 
 Run every script from the project root as a module (`python -m scripts.<name>`),
-so that `src` can be imported.
+so that `src` can be imported. Run the tests with `python -m pytest`.
 
 ## Structure
 

@@ -10,11 +10,14 @@ paths:
   models: models
   figures: reports/figures
   metrics: reports/metrics
+  reports: reports
 
 datasets:
   telco:
     raw_dir: data/raw/telco
     processed_dir: data/processed/telco
+    raw_file: WA_Fn-UseC_-Telco-Customer-Churn.csv
+    expected_rows: 7043
   # KKBox is too large for the project drive, so it is stored on D:.
   # On another machine, use data/raw/kkbox and data/processed/kkbox instead.
   kkbox:

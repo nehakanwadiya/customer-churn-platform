@@ -110,7 +110,7 @@ def check_structure() -> list[str]:
     folders = [PROJECT_ROOT / name for name in EXPECTED_DIRS]
     folders += [resolve_path(path) for path in config["paths"].values()]
     for dataset in config["datasets"].values():
-        folders += [resolve_path(path) for path in dataset.values()]
+        folders += [resolve_path(dataset[key]) for key in ("raw_dir", "processed_dir")]
 
     problems = [f"Missing folder: {path}" for path in folders if not path.is_dir()]
     if (PROJECT_ROOT / "notebooks").exists():
