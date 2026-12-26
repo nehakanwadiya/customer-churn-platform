@@ -1,0 +1,22 @@
+# Project-wide settings. Relative paths are resolved from the project root;
+# absolute paths (for example on another drive) are used as they are.
+
+random_seed: 42
+
+logging:
+  level: INFO
+
+paths:
+  models: models
+  figures: reports/figures
+  metrics: reports/metrics
+
+datasets:
+  telco:
+    raw_dir: data/raw/telco
+    processed_dir: data/processed/telco
+  # KKBox is too large for the project drive, so it is stored on D:.
+  # On another machine, use data/raw/kkbox and data/processed/kkbox instead.
+  kkbox:
+    raw_dir: D:/CICPP_data/kkbox/raw
+    processed_dir: D:/CICPP_data/kkbox/processed

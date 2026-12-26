@@ -1,0 +1,35 @@
+# Direct dependencies only. Packages they pull in are resolved by pip.
+# Install with: python -m pip install -r requirements.txt
+
+# Data processing
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+pyarrow==26.0.1          # Parquet files; mlflow 3.19 requires pyarrow < 27
+
+# Visualization
+matplotlib==3.11.2
+seaborn==0.13.2
+plotly==7.3.0
+
+# Machine learning
+scikit-learn==1.10.0
+imbalanced-learn==0.14.2
+xgboost==3.5.0
+lightgbm==4.7.0
+catboost==1.2.10
+optuna==5.1.0
+shap==0.54.1
+joblib==1.6.0
+
+# Experiment tracking
+mlflow==3.19.0
+
+# API
+fastapi==0.168.5
+pydantic==2.14.4
+uvicorn==0.58.0
+
+# Configuration and testing
+PyYAML==6.0.5
+pytest==9.2.0

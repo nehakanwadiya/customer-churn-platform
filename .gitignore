@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Notebooks are not used in this project
+*.ipynb
+.ipynb_checkpoints/
+
+# Data: never commit datasets (KKBox is under competition rules).
+# Only the empty folder structure is tracked, through .gitkeep files.
+data/raw/**
+data/processed/**
+!data/**/
+!data/**/.gitkeep
+
+# Model artifacts
+models/*
+!models/.gitkeep
+
+# Experiment tracking and training by-products
+mlruns/
+mlartifacts/
+mlflow.db
+catboost_info/
+
+# Secrets
+.env
+kaggle.json
+
+# Editor and OS
+.vscode/
+.DS_Store
+Thumbs.db

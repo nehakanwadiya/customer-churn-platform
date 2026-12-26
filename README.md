@@ -1,0 +1,43 @@
+# Customer Intelligence & Churn Prediction Platform
+
+An end-to-end machine learning system that predicts customer churn and turns the
+predictions into retention insights. Work in progress: Phase 1 (project setup).
+
+## Datasets
+
+| Dataset | Used for |
+| --- | --- |
+| [IBM Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn) | Building and validating the full workflow on a small dataset |
+| [KKBox Churn Prediction Challenge](https://www.kaggle.com/c/kkbox-churn-prediction-challenge) | Large-scale, time-based churn modelling |
+
+The two datasets are never combined, and neither is stored in this repository.
+Download them from Kaggle under their own terms.
+
+KKBox is large, so `configs/config.yaml` stores it in `D:/CICPP_data/kkbox`.
+Create that folder with `raw` and `processed` inside it, or change the two paths.
+
+## Setup (Windows, Python 3.12)
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m scripts.verify_setup
+```
+
+Run every script from the project root as a module (`python -m scripts.<name>`),
+so that `src` can be imported.
+
+## Structure
+
+| Folder | Contents |
+| --- | --- |
+| `scripts/` | Executable workflows |
+| `src/` | Reusable modules |
+| `configs/` | Settings, kept separate from code |
+| `data/` | Raw and processed data (not committed) |
+| `models/` | Saved model artifacts (not committed) |
+| `reports/` | Generated figures and metrics |
+| `api/` | Prediction service |
+| `monitoring/` | Production monitoring |
+| `tests/` | Automated tests |
