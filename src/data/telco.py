@@ -1,5 +1,6 @@
 """Schema, loading and validation of the IBM Telco Customer Churn dataset."""
 
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -83,6 +84,24 @@ def validate_telco(raw: pd.DataFrame, expected_rows: int) -> list[CheckResult]:
     ]
 
 
+def check_customers(raw: pd.DataFrame) -> list[CheckResult]:
+    """Check customers that need a prediction, with the same rules as in training.
+
+    Extra columns, such as a known outcome, do not matter.
+    """
+    missing = sorted(EXPECTED_COLUMNS - {TARGET_COLUMN} - set(raw.columns))
+    if missing:
+        return [CheckResult("Columns", False, f"Missing: {missing}")]
+
+    customers = raw.drop(columns=TARGET_COLUMN, errors="ignore")
+    return [
+        _check_categories(customers),
+        _check_numbers(customers),
+        _check_blank_total_charges(customers),
+        _check_service_consistency(customers),
+    ]
+
+
 def load_valid_telco(path: Path, expected_rows: int) -> pd.DataFrame:
     """Load the raw data and raise an error if any check fails."""
     raw = load_raw_telco(path)
@@ -126,14 +145,16 @@ def _check_customer_ids(raw: pd.DataFrame) -> CheckResult:
 
 def _check_categories(raw: pd.DataFrame) -> CheckResult:
     invalid = {}
-    for column, allowed in CATEGORIES.items():
+    columns = [column for column in CATEGORIES if column in raw]
+    for column in columns:
+        allowed = CATEGORIES[column]
         unknown = sorted(set(raw[column]) - set(allowed))
         if unknown:
             invalid[column] = unknown
     detail = (
         f"Unknown values: {invalid}"
         if invalid
-        else f"All {len(CATEGORIES)} columns contain only known values"
+        else f"All {len(columns)} columns contain only known values"
     )
     return CheckResult("Category values", not invalid, detail)
 
@@ -145,7 +166,8 @@ def _check_numbers(raw: pd.DataFrame) -> CheckResult:
         text = raw[column].str.strip()
         if column == "TotalCharges":
             text = text[text != ""]
-        valid = pd.to_numeric(text, errors="coerce") >= 0  # False if unparseable
+        numbers = pd.to_numeric(text, errors="coerce")
+        valid = (numbers >= 0) & (numbers < math.inf)  # False if unparseable
         if not valid.all():
             invalid[column] = int((~valid).sum())
     detail = (

@@ -24,6 +24,7 @@ datasets:
     validation_size: 0.2
     test_size: 0.2
     tuning_trials: 40
+    model_version: latest  # Or a fixed version, such as v1
     # Assumptions about a retention offer. They are not in the data, so replace them
     # with real figures when you have them. Money is in US dollars.
     retention_offer:

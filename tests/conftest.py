@@ -42,7 +42,7 @@ def raw() -> pd.DataFrame:
 
 
 @pytest.fixture
-def train(raw) -> pd.DataFrame:
+def raw_customers(raw) -> pd.DataFrame:
     """80 customers. The newer half has a monthly contract and mostly churned."""
     data = pd.concat([raw] * 40, ignore_index=True)
     data["tenure"] = [str(month) for month in range(1, 81)]
@@ -50,4 +50,11 @@ def train(raw) -> pd.DataFrame:
     is_new = data.index < 40
     data.loc[is_new, "Contract"] = "Month-to-month"
     data.loc[is_new & (data.index % 8 != 0), "Churn"] = "Yes"
-    return clean_telco(data)
+    data["customerID"] = [f"{number:04}-TESTS" for number in data.index]
+    return data
+
+
+@pytest.fixture
+def train(raw_customers) -> pd.DataFrame:
+    """The same 80 customers after cleaning."""
+    return clean_telco(raw_customers)

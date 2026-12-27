@@ -2,6 +2,7 @@
 
 import logging
 from pathlib import Path
+from typing import Any
 
 import mlflow
 import optuna
@@ -23,3 +24,14 @@ def log_study(study: optuna.Study, model_name: str, metrics: dict[str, float]) -
             with mlflow.start_run(run_name=f"Trial {trial.number}", nested=True):
                 mlflow.log_params(trial.params)
                 mlflow.log_metric("tuning_pr_auc", trial.value)
+
+
+def log_final_model(version: str, metadata: dict[str, Any]) -> None:
+    """Record the training run of a saved model version."""
+    with mlflow.start_run(run_name=f"{metadata['model']} {version}"):
+        mlflow.set_tags({"version": version, "git_commit": metadata["git_commit"]})
+        mlflow.log_params(metadata["settings"] | {"seed": metadata["seed"]})
+        mlflow.log_metrics(
+            {f"test_{name}": value for name, value in metadata["test_metrics"].items()}
+        )
+        mlflow.log_dict(metadata, "metadata.json")
