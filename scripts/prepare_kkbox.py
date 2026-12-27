@@ -130,7 +130,8 @@ def describe_gaps(gaps: pd.DataFrame) -> list[str]:
         "Without the payment, a loyal user seems to leave. If the next monthly payment "
         "comes 30 or more days later, this looks like churn. The outcome of all users "
         "whose automatic payment was due on such a day is therefore unreliable, and "
-        "models do not learn from them. After a gap in February, the next payment "
+        "models do not learn from them. Most users pay on the day their membership "
+        "ends, and some one day earlier. After a gap in February, the next payment "
         "comes in time, so the outcomes stay.",
     ]
 

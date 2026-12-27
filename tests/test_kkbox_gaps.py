@@ -72,29 +72,36 @@ def test_small_payment_methods_are_left_out(connection):
 @pytest.mark.parametrize(
     ("day", "unknown"),
     [
-        (GAP, [1, 2]),
+        (GAP, [1, 2, 6]),
         # The next payment comes after 28 days, so nobody looks like a churner
         (date(2017, 2, 13), []),
     ],
 )
 def test_outcomes_become_unknown_for_everyone_who_was_due(connection, day, unknown):
-    """Users 1 and 2 were due. The others differ in one thing each."""
+    """Users 1 and 2 were due, and user 6, who pays a day early. The others were not."""
     remove(connection, day)
     assert gaps(connection) == [day]
     connection.execute(
         """
-        CREATE TABLE cohort AS SELECT * FROM (VALUES
-            (1, $day), (2, $day), (3, $day + 1), (4, $day), (5, $day)
-        ) AS users(user_id, expires)
+        CREATE TABLE users AS
+        SELECT *, CAST($day - INTERVAL 1 MONTH AS DATE) + paid_later AS paid
+        FROM (VALUES
+            (1, $day, 1.0, 41.0, 0), (2, $day, 1.0, 41.0, 1),
+            (3, $day + 1, 1.0, 41.0, 1), (4, $day, 0.0, 41.0, 0),
+            (5, $day, 1.0, 40.0, 0), (6, $day + 1, 1.0, 41.0, 0),
+            (7, $day + 2, 1.0, 41.0, 0)
+        ) AS users(user_id, expires, auto_renew, payment_method, paid_later)
         """,
         {"day": day},
     )
+    connection.execute("CREATE TABLE cohort AS SELECT user_id, expires FROM users")
     connection.execute(
         """
-        CREATE TABLE features AS SELECT * FROM (VALUES
-            (1, 1.0, 41.0), (2, 1.0, 41.0), (3, 1.0, 41.0), (4, 0.0, 41.0),
-            (5, 1.0, 40.0)
-        ) AS users(user_id, auto_renew, payment_method)
+        CREATE TABLE features AS
+        SELECT user_id, auto_renew, payment_method,
+               CAST(day(expires) AS DOUBLE) AS days_left,
+               CAST(expires - paid - day(expires) AS DOUBLE) AS days_since_payment
+        FROM users
         """
     )
     connection.execute(

@@ -242,9 +242,10 @@ def draw_drift(ax: Axes, drift: pd.Series, noticeable: float, large: float) -> N
     for value in ax.texts:
         # Keep the values readable where a line passes behind them
         value.set_bbox({"facecolor": "white", "edgecolor": "none", "pad": 1.5})
-    for limit, style, label in (
-        (noticeable, (0, (4, 3)), "Noticeable"),
-        (large, "solid", "Large"),
+    # The labels point away from each other, because the lines can be close together
+    for limit, style, label, side in (
+        (noticeable, (0, (4, 3)), "Noticeable", "right"),
+        (large, "solid", "Large", "left"),
     ):
         ax.axvline(limit, color=CHURNED_COLOR, linewidth=1.5, ls=style, zorder=0.9)
         ax.text(
@@ -252,7 +253,7 @@ def draw_drift(ax: Axes, drift: pd.Series, noticeable: float, large: float) -> N
             1.01,
             f"{label} ({limit})",
             transform=ax.get_xaxis_transform(),
-            ha="center",
+            ha=side,
             va="bottom",
             color=INK,
         )

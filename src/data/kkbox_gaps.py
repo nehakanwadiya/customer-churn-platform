@@ -68,15 +68,23 @@ def forget_unreliable_outcomes(connection: duckdb.DuckDBPyConnection) -> int:
     """Empty the outcomes in ``labels`` that a gap can turn into false churn.
 
     This concerns all users whose automatic payment was due on such a day, whether they
-    seem to have left or not. After a gap in February, the next monthly payment still
-    comes in time to see that a user stayed, so these outcomes are kept.
+    seem to have left or not. Most users pay on the day their membership ends. Some pay
+    one day earlier. Their last payment was then exactly one month before the gap.
+
+    Where the next monthly payment comes in time to see that a user stayed, for example
+    after a gap in February, the outcomes are kept.
     """
     affected = f"""
         SELECT {USER_ID} FROM cohort JOIN features USING ({USER_ID})
-        JOIN payment_gaps ON cohort.expires = payment_gaps.day
-         AND features.payment_method = payment_gaps.payment_method_id
+        JOIN payment_gaps ON features.payment_method = payment_gaps.payment_method_id
         WHERE features.auto_renew = 1
-          AND date_diff('day', payment_gaps.day, payment_gaps.day + INTERVAL 1 MONTH)
+          AND (
+              cohort.expires = payment_gaps.day
+              OR cohort.expires = payment_gaps.day + 1
+              AND cohort.expires - CAST(days_left + days_since_payment AS INTEGER)
+                  = CAST(payment_gaps.day - INTERVAL 1 MONTH AS DATE)
+          )
+          AND date_diff('day', cohort.expires, payment_gaps.day + INTERVAL 1 MONTH)
               >= {DAYS_TO_RENEW}
     """
     connection.execute(

@@ -120,6 +120,14 @@ def plot_calibration(calibration: pd.DataFrame, path: Path) -> None:
     save_figure(fig, "Predicted and real churn in the test month", path)
 
 
+def describe_level(level: str) -> str:
+    """Return a risk level with its limit, for example 'High (50% or more)'."""
+    minimum = dict(RISK_LEVELS)[level]
+    if minimum > 0:
+        return f"{level} ({minimum:.0%} or more)"
+    return f"{level} (below {RISK_LEVELS[-2][1]:.0%})"
+
+
 def describe_earlier_tests(earlier: list[dict[str, Any]]) -> list[str]:
     """Be open about it if the test month was already used for other versions."""
     if not earlier:
@@ -162,7 +170,6 @@ def build_report(
     churned = test[TARGET_COLUMN]
     risks = scores["churn_risk"]
     low, high = metadata["test_ranges"]["pr_auc"]
-    minimums = dict(RISK_LEVELS)
     manual = test["auto_renew"] == 0
     contact = scores["contact"]
     learned = " to ".join(
@@ -211,7 +218,7 @@ def build_report(
                 ["Risk level", "Users", "Really churned", "Share of all churners"],
                 [
                     [
-                        f"{row['level']} ({minimums[row['level']]:.0%} or more)",
+                        describe_level(row["level"]),
                         f"{row['customers']:,}",
                         f"{row['churn_rate']:.1%}",
                         f"{row['share_of_churners']:.0%}",

@@ -11,7 +11,7 @@ Each row contains the users whose membership ends in that month. Their features 
 | 2016-09 | 844,477 | 6.3% | 0 | choose the model: learn |
 | 2016-10 | 834,820 | 3.8% | 0 | choose the model: learn, final model: learn |
 | 2016-11 | 890,486 | 9.1% | 0 | choose the model: learn, final model: learn |
-| 2016-12 | 880,724 | 6.5% | 19,216 | final model: learn |
+| 2016-12 | 880,724 | 6.4% | 20,895 | final model: learn |
 | 2017-01 | 867,529 | 4.5% | 0 | choose the model: judge |
 | 2017-02 | 879,537 | 4.0% | 0 | final model: test |
 | 2017-03 | 886,500 | not known yet | 0 | new users |
@@ -27,7 +27,7 @@ On these days, a payment method has less than half of its usual automatic paymen
 | 2016-12-05 | 41 | 3,791 | 18,441 |
 | 2017-02-13 | 41 | 3,933 | 19,363 |
 
-Without the payment, a loyal user seems to leave. If the next monthly payment comes 30 or more days later, this looks like churn. The outcome of all users whose automatic payment was due on such a day is therefore unreliable, and models do not learn from them. After a gap in February, the next payment comes in time, so the outcomes stay.
+Without the payment, a loyal user seems to leave. If the next monthly payment comes 30 or more days later, this looks like churn. The outcome of all users whose automatic payment was due on such a day is therefore unreliable, and models do not learn from them. Most users pay on the day their membership ends, and some one day earlier. After a gap in February, the next payment comes in time, so the outcomes stay.
 
 ## Features
 
