@@ -42,6 +42,10 @@ The final model makes almost no use of `Partner` and `DeviceProtection`, and it 
 
 ![Effects](figures/telco_feature_effects.png)
 
+In the summary plot, every dot is a customer. Dark dots have a high value or belong to the named group. Dots on the right have a raised risk because of this feature.
+
+![Summary](figures/telco_shap_summary.png)
+
 ## Three example customers
 
 | Customer | Predicted risk | Raises the risk | Lowers the risk |

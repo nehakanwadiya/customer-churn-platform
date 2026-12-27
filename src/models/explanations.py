@@ -38,9 +38,15 @@ class LinearExplainer:
         The parts of a feature that was split into several columns, such as the
         contract type, are added up again.
         """
-        encoded = self._preprocessor.transform(data)
-        effects = (encoded - self._average) * self._coefficients
+        _, effects = self.encoded_contributions(data)
         return effects.T.groupby(self._features, sort=False).sum().T
+
+    def encoded_contributions(
+        self, data: pd.DataFrame
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Return the encoded columns that the model receives, and their effects."""
+        encoded = self._preprocessor.transform(data)
+        return encoded, (encoded - self._average) * self._coefficients
 
     def top_reasons(self, data: pd.DataFrame, n_reasons: int) -> list[list[Reason]]:
         """Return the features with the strongest effect for each customer."""

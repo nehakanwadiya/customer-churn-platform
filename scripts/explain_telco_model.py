@@ -7,7 +7,7 @@ scripts.tune_telco_models:
 
 The model learns from the training set and explains its predictions for the validation
 set. CatBoost serves as a second opinion. The test set is not used. Writes
-reports/telco_explanations.md, two charts and a CSV file. Takes less than a minute.
+reports/telco_explanations.md, three charts and a CSV file. Takes less than a minute.
 """
 
 import logging
@@ -29,6 +29,7 @@ from src.utils.config import load_config, resolve_path
 from src.utils.logger import setup_logging
 from src.utils.markdown import markdown_table
 from src.utils.plotting import (
+    BLUES,
     apply_chart_style,
     draw_effects,
     draw_importance,
@@ -99,6 +100,31 @@ def plot_importance(importance: pd.Series, folder: Path) -> None:
         "Tenure, contract and internet service matter most",
         folder / "telco_feature_importance.png",
     )
+
+
+def plot_summary(
+    explainer: LinearExplainer, data: pd.DataFrame, folder: Path
+) -> None:
+    """Draw the SHAP summary plot, with one dot per customer and column."""
+    encoded, effects = explainer.encoded_contributions(data)
+    explanation = shap.Explanation(
+        values=effects.to_numpy(),
+        data=encoded.to_numpy(),
+        feature_names=[name.replace("_", ": ") for name in encoded.columns],
+    )
+    fig, ax = plt.subplots()
+    shap.plots.beeswarm(
+        explanation,
+        ax=ax,
+        max_display=13,
+        color=BLUES,
+        group_remaining_features=False,
+        plot_size=None,
+        show=False,
+    )
+    fig.set_size_inches(9, 6)
+    ax.set_xlabel("Effect compared with the average customer (log-odds)")
+    save_figure(fig, "How each customer is affected", folder / "telco_shap_summary.png")
 
 
 def plot_effects(effects: pd.Series, folder: Path) -> None:
@@ -203,6 +229,12 @@ def build_report(
             "",
             "![Effects](figures/telco_feature_effects.png)",
             "",
+            "In the summary plot, every dot is a customer. Dark dots have a high "
+            "value or belong to the named group. Dots on the right have a raised risk "
+            "because of this feature.",
+            "",
+            "![Summary](figures/telco_shap_summary.png)",
+            "",
             "## Three example customers",
             "",
             *markdown_table(
@@ -275,6 +307,7 @@ def main() -> int:
     figures = resolve_path(config["paths"]["figures"])
     plot_importance(comparison["importance"], figures)
     plot_effects(effects, figures)
+    plot_summary(explainer, validation, figures)
 
     report_path = resolve_path(config["paths"]["reports"]) / "telco_explanations.md"
     report_path.write_text(

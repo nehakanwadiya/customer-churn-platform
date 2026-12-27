@@ -36,6 +36,38 @@ For a bill of 100 dollars that is a risk above 14%, and for a bill of 25 dollars
 
 ![Benefit](figures/telco_retention_benefit.png)
 
+## Right and wrong decisions
+
+These tables use logistic regression and the validation set. First, customers with a churn risk of at least 50%:
+
+|  | Flagged as churner | Not flagged |
+| --- | --- | --- |
+| Really churned | 198 | 176 |
+| Really stayed | 98 | 937 |
+
+| Group | Precision | Recall | F1 | Customers |
+| --- | --- | --- | --- | --- |
+| Stayed | 0.84 | 0.91 | 0.87 | 1,035 |
+| Churned | 0.67 | 0.53 | 0.59 | 374 |
+
+Accuracy: 80.6%.
+
+Next, customers with an expected benefit above 0:
+
+|  | Flagged as churner | Not flagged |
+| --- | --- | --- |
+| Really churned | 302 | 72 |
+| Really stayed | 324 | 711 |
+
+| Group | Precision | Recall | F1 | Customers |
+| --- | --- | --- | --- | --- |
+| Stayed | 0.91 | 0.69 | 0.78 | 1,035 |
+| Churned | 0.48 | 0.81 | 0.60 | 374 |
+
+Accuracy: 71.9%.
+
+Our rule is less accurate but finds far more churners. Under our assumptions that pays off, because a customer who stays is worth much more than an unneeded offer costs.
+
 ## If the assumptions are wrong
 
 | Offer cost | Success rate | Contacted | Net benefit per 1,000 customers |

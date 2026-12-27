@@ -19,6 +19,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.metrics import classification_report, confusion_matrix
 from sklearn.model_selection import StratifiedKFold
 
 from src.data.telco import TARGET_COLUMN
@@ -113,6 +114,39 @@ def compare_rules(
         },
         orient="index",
     )
+
+
+def describe_decisions(churned: np.ndarray, flagged: np.ndarray) -> list[str]:
+    """Return the confusion matrix and the classification report as tables."""
+    (stayed_ok, false_alarms), (missed, found) = confusion_matrix(churned, flagged)
+    report = classification_report(
+        churned, flagged, target_names=["Stayed", "Churned"], output_dict=True
+    )
+    return [
+        *markdown_table(
+            ["", "Flagged as churner", "Not flagged"],
+            [
+                ["Really churned", f"{found:,}", f"{missed:,}"],
+                ["Really stayed", f"{false_alarms:,}", f"{stayed_ok:,}"],
+            ],
+        ),
+        "",
+        *markdown_table(
+            ["Group", "Precision", "Recall", "F1", "Customers"],
+            [
+                [
+                    group,
+                    f"{report[group]['precision']:.2f}",
+                    f"{report[group]['recall']:.2f}",
+                    f"{report[group]['f1-score']:.2f}",
+                    f"{report[group]['support']:,.0f}",
+                ]
+                for group in ("Stayed", "Churned")
+            ],
+        ),
+        "",
+        f"Accuracy: {report['accuracy']:.1%}.",
+    ]
 
 
 def vary_assumptions(predictions: Predictions, offer: RetentionOffer) -> pd.DataFrame:
@@ -295,6 +329,25 @@ def build_report(
             ),
             "",
             "![Benefit](figures/telco_retention_benefit.png)",
+            "",
+            "## Right and wrong decisions",
+            "",
+            f"These tables use {LOGISTIC_REGRESSION.lower()} and the validation set. "
+            "First, customers with a churn risk of at least 50%:",
+            "",
+            *describe_decisions(
+                ours_validation.churned, ours_validation.probability >= 0.5
+            ),
+            "",
+            "Next, customers with an expected benefit above 0:",
+            "",
+            *describe_decisions(
+                ours_validation.churned, ours_validation.worth_contacting(offer)
+            ),
+            "",
+            "Our rule is less accurate but finds far more churners. Under our "
+            "assumptions that pays off, because a customer who stays is worth much "
+            "more than an unneeded offer costs.",
             "",
             "## If the assumptions are wrong",
             "",
