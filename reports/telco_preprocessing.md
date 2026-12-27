@@ -25,11 +25,11 @@ These rules use one customer at a time, so they cannot leak information.
 
 ## Transformations, fitted on training data only
 
-- Numbers are standardized for linear models and left as they are for tree-based models.
+- For linear models, tenure is log-transformed, `TotalCharges` is dropped and the numbers are standardized. Tree-based models get the numbers as they are. See [feature engineering](telco_feature_engineering.md) for the evidence.
 - Categories are one-hot encoded, with a single column for each Yes/No feature.
 - `customerID` is never used as a feature.
 
-The result is 26 model input columns:
+Linear models get 25 input columns and tree-based models get 26:
 
 `tenure`, `MonthlyCharges`, `TotalCharges`, `gender_Male`, `SeniorCitizen_Yes`, `Partner_Yes`, `Dependents_Yes`, `PhoneService_Yes`, `MultipleLines_Yes`, `InternetService_DSL`, `InternetService_Fiber optic`, `InternetService_No`, `OnlineSecurity_Yes`, `OnlineBackup_Yes`, `DeviceProtection_Yes`, `TechSupport_Yes`, `StreamingTV_Yes`, `StreamingMovies_Yes`, `Contract_Month-to-month`, `Contract_One year`, `Contract_Two year`, `PaperlessBilling_Yes`, `PaymentMethod_Bank transfer (automatic)`, `PaymentMethod_Credit card (automatic)`, `PaymentMethod_Electronic check`, `PaymentMethod_Mailed check`
 

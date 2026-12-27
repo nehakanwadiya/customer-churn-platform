@@ -74,20 +74,33 @@ def test_splits_depend_only_on_the_seed(population):
 
 def test_preprocessor_scales_with_training_statistics_only(raw):
     train = clean_telco(raw)
-    new_data = train.assign(tenure=1000)
+    train["MonthlyCharges"] = [20.0, 40.0]  # Mean 30, standard deviation 10
+    new_data = train.assign(MonthlyCharges=100.0)
 
-    preprocessor = build_preprocessor(scale_numbers=True).fit(train)
+    preprocessor = build_preprocessor(for_linear_model=True).fit(train)
 
-    # Training tenures are 12 and 0, so the mean is 6 and the deviation is 6.
-    assert preprocessor.transform(new_data)["tenure"].tolist() == [994 / 6] * 2
+    assert preprocessor.transform(new_data)["MonthlyCharges"].tolist() == [7, 7]
 
 
-def test_preprocessor_output(raw):
+def test_linear_preprocessor_uses_log_tenure_without_total_charges(raw):
+    raw["tenure"] = ["0", "2"]
     train = clean_telco(raw)
-    encoded = build_preprocessor(scale_numbers=False).fit_transform(train)
+
+    preprocessor = build_preprocessor(for_linear_model=True).fit(train)
+
+    # log(0 + 1) and log(2 + 1) are scaled to -1 and 1, so log(8 + 1) becomes 3
+    encoded = preprocessor.transform(train.assign(tenure=8))
+    assert encoded["tenure"].tolist() == pytest.approx([3, 3])
+    assert "TotalCharges" not in encoded
+
+
+def test_tree_preprocessor_output(raw):
+    train = clean_telco(raw)
+    encoded = build_preprocessor(for_linear_model=False).fit_transform(train)
 
     assert "customerID" not in encoded and "Churn" not in encoded
     assert encoded["tenure"].tolist() == [12, 0]
+    assert encoded["TotalCharges"].tolist() == [606, 0]
     assert encoded["Partner_Yes"].tolist() == [1, 1]
     # Present even though no training customer has this contract
     assert encoded["Contract_Two year"].tolist() == [0, 0]
@@ -95,6 +108,6 @@ def test_preprocessor_output(raw):
 
 def test_preprocessor_rejects_unknown_categories(raw):
     train = clean_telco(raw)
-    preprocessor = build_preprocessor(scale_numbers=True).fit(train)
+    preprocessor = build_preprocessor(for_linear_model=True).fit(train)
     with pytest.raises(ValueError, match="unknown categories"):
         preprocessor.transform(train.assign(Contract="Weekly"))

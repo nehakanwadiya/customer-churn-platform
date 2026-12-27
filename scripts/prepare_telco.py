@@ -46,7 +46,10 @@ def count_repeats(split: pd.DataFrame, train: pd.DataFrame) -> int:
 def build_report(splits: dict[str, pd.DataFrame], seed: int) -> str:
     """Document the splits, the cleaning rules and the model input columns."""
     train = splits["train"]
-    encoded = build_preprocessor(scale_numbers=True).fit(train).get_feature_names_out()
+    linear = build_preprocessor(for_linear_model=True).fit(train)
+    trees = build_preprocessor(for_linear_model=False).fit(train)
+    linear_columns = linear.get_feature_names_out()
+    tree_columns = trees.get_feature_names_out()
     validation_repeats = count_repeats(splits["validation"], train)
     test_repeats = count_repeats(splits["test"], train)
 
@@ -95,15 +98,18 @@ def build_report(splits: dict[str, pd.DataFrame], seed: int) -> str:
             "",
             "## Transformations, fitted on training data only",
             "",
-            "- Numbers are standardized for linear models and left as they are for "
-            "tree-based models.",
+            "- For linear models, tenure is log-transformed, `TotalCharges` is dropped "
+            "and the numbers are standardized. Tree-based models get the numbers as "
+            "they are. See [feature engineering](telco_feature_engineering.md) for the "
+            "evidence.",
             "- Categories are one-hot encoded, with a single column for each Yes/No "
             "feature.",
             f"- `{ID_COLUMN}` is never used as a feature.",
             "",
-            f"The result is {len(encoded)} model input columns:",
+            f"Linear models get {len(linear_columns)} input columns and tree-based "
+            f"models get {len(tree_columns)}:",
             "",
-            ", ".join(f"`{name}`" for name in encoded),
+            ", ".join(f"`{name}`" for name in tree_columns),
             "",
             "## Class imbalance",
             "",
