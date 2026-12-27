@@ -5,8 +5,9 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
+from dashboard import markup
 from dashboard.charts import risk_bars
-from dashboard.components import show_chart
+from dashboard.components import show_chart, show_intro
 
 METRICS = {
     "roc_auc": (
@@ -37,24 +38,39 @@ def show_quality(
     ``people`` is "customers" or "users", and ``tested_on`` says where the results come
     from.
     """
-    st.title("Model quality")
-    st.markdown(
-        f"**{metadata['model']}**, trained on {metadata['training_rows']:,} "
-        f"examples on {pd.Timestamp(metadata['trained_at']):%d %B %Y}. All results "
-        f"come from {tested_on}."
+    results = metadata["test_metrics"]
+    show_intro(
+        "Can you trust it?",
+        f"The model learned from {metadata['training_rows']:,} examples. All results "
+        f"here come from {tested_on}.",
+        f"{metadata['model']}, trained on "
+        f"{pd.Timestamp(metadata['trained_at']):%d %B %Y}",
+    )
+    st.html(
+        markup.facts(
+            [
+                (results["precision"], f"of {people} with a high risk really left."),
+                (results["recall"], f"of the {people} who left had a high risk."),
+                (
+                    results["roc_auc"],
+                    "of the time, someone who left had a higher risk than someone who "
+                    "stayed. Guessing gives 50%.",
+                ),
+            ]
+        )
     )
 
     levels = metadata.get("test_risk_levels")
     if levels:
         st.subheader(f"How many {people} really left?")
-        results = pd.DataFrame(levels).set_index("level")
-        show_chart(risk_bars(results["churn_rate"], results["customers"]), key="levels")
+        rates = pd.DataFrame(levels).set_index("level")
+        show_chart(risk_bars(rates["churn_rate"], rates["customers"]), key="levels")
         st.caption(
             f"Share of test {people} in each risk level who left. A useful model shows "
             "clear steps from high to low."
         )
 
-    st.subheader("Test results")
+    st.subheader("All test results, for technical readers")
     ranges = metadata.get("test_ranges", {})
     # A static table, because it wraps long texts instead of cutting them off
     st.table(
@@ -62,7 +78,7 @@ def show_quality(
             [
                 {
                     "Measure": label,
-                    "Result": f"{metadata['test_metrics'][name]:.3f}",
+                    "Result": f"{results[name]:.3f}",
                     "95% range": "{:.3f} to {:.3f}".format(*ranges[name])
                     if name in ranges
                     else "",

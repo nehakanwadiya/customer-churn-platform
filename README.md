@@ -75,10 +75,11 @@ Telco dataset, it shows made-up customers.
 
 | Page | What it shows |
 | --- | --- |
-| Overview | Risk levels, the riskiest groups and what drives the risk |
-| Who to contact | The best customers for a retention offer, as a list to download |
-| Customer | The risk of one customer, with the reasons |
-| Model quality | Results of the final test |
+| Start | What the project does and how, and a customer to describe and try it with |
+| Who to call | The best customers for a retention offer, as a list to download |
+| All customers | Risk levels, the riskiest groups and what drives the risk |
+| One customer | The risk of one customer, with the reasons |
+| Can you trust it? | Results of the final test |
 
 ## All steps for Telco
 

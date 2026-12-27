@@ -14,6 +14,24 @@ from src.models.retention import RetentionOffer
 MIN_GROUP_SIZE = 1000  # Also makes sure that no small group of users can be seen
 CURVE_POINTS = 500
 
+# Names for the features that usually matter most. The others keep their short name.
+LABELS = {
+    "auto_renew": "Automatic renewal",
+    "payment_method": "Payment method",
+    "days_since_payment": "Days since the last payment",
+    "paid": "Price of the plan",
+    "paid_per_day": "Price per day",
+    "transactions": "Payments so far",
+    "days_since_listening": "Days since the last listening",
+    "days_7": "Days with listening, last week",
+    "days_30": "Days with listening, last 30 days",
+    "songs_30": "Songs in the last 30 days",
+    "hours_30": "Hours in the last 30 days",
+    "member_days": "Days as a member",
+    "plan_days": "Length of the plan",
+    "cancelled": "Already cancelled",
+}
+
 
 def _yes_no(values: pd.Series) -> pd.Series:
     return values.map({1: "Yes", 0: "No"})
@@ -91,8 +109,9 @@ def find_insights(users: pd.DataFrame) -> list[str]:
     high = users[users["risk_level"] == "High"]
     if len(high) >= MIN_GROUP_SIZE:
         insights.append(
-            f"The high-risk level holds **{len(high) / len(users):.1%} of users**, but "
-            f"**{high['churn_risk'].sum() / expected:.0%} of the expected churn**."
+            f"Only **{len(high) / len(users):.1%} of users** have a high risk, but "
+            f"they are **{high['churn_risk'].sum() / expected:.0%} of those who would "
+            "leave**."
         )
     for column, (label, _) in GROUPS.items():
         groups = group_results(users, column)["risk"]

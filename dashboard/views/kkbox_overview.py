@@ -7,11 +7,14 @@ from dashboard.charts import benefit_curve, importance_bars, risk_bars
 from dashboard.components import (
     money,
     show_chart,
+    show_intro,
     show_numbers,
+    show_offer_settings,
     show_risk_levels,
 )
 from dashboard.kkbox import (
     GROUPS,
+    LABELS,
     add_decisions,
     benefit_points,
     find_insights,
@@ -22,8 +25,8 @@ selection = st.session_state["kkbox"]
 table = add_decisions(selection.users, selection.offer)
 contacts = table[table["contact"]]
 
-st.title("KKBox users")
-st.markdown(
+show_intro(
+    "KKBox users",
     f"All users whose membership ends in {selection.month:%B %Y}. The rules of the "
     "competition do not allow showing single users, so there are only totals here."
 )
@@ -31,15 +34,16 @@ st.markdown(
 show_numbers(
     {
         "Users": f"{len(table):,}",
-        "Average churn risk": f"{table['churn_risk'].mean():.1%}",
+        "Average risk of leaving": f"{table['churn_risk'].mean():.1%}",
         "Worth an offer": f"{len(contacts):,}",
-        "Expected benefit": money(contacts["expected_benefit"].sum(), "NT$"),
+        "Expected gain": money(contacts["expected_benefit"].sum(), "NT$"),
     },
     {
-        "Expected benefit": "Revenue kept by these offers, minus their cost, in New "
+        "Expected gain": "Revenue kept by these offers, minus their cost, in New "
         "Taiwan dollars"
     },
 )
+show_offer_settings("kkbox", selection.offer, "NT$")
 
 st.subheader("What stands out")
 # A dollar sign would start a formula
@@ -60,7 +64,8 @@ with right:
     importance = selection.predictor.metadata.get("importance")
     if importance:
         st.subheader("What drives the risk")
-        show_chart(importance_bars(pd.Series(importance).head(10)), key="importance")
+        strongest = pd.Series(importance).head(10).rename(index=LABELS)
+        show_chart(importance_bars(strongest), key="importance")
         st.caption(
             "How much each feature moves the predicted risks on average, compared with "
             "the strongest one. These are patterns, not proven causes."

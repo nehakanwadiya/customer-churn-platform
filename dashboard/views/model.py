@@ -1,4 +1,4 @@
-"""Model quality: how far the predictions for Telco customers can be trusted."""
+"""Can you trust it: how good the predictions for Telco customers are."""
 
 from dashboard.components import current_selection
 from dashboard.quality import show_quality
@@ -6,8 +6,7 @@ from dashboard.quality import show_quality
 show_quality(
     current_selection().predictor.metadata,
     people="customers",
-    tested_on="customers who were kept out of the training",
+    tested_on="customers who were kept hidden while it learned",
     note="The dataset has no dates, so these results do not show how well the model "
-    "works for later customers. Check it regularly with "
-    "`python -m scripts.monitor_telco`.",
+    "works for later customers. `python -m scripts.monitor_telco` checks that.",
 )

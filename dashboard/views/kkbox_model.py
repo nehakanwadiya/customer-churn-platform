@@ -15,6 +15,7 @@ if selection.other_tests:
 show_quality(
     metadata,
     people="users",
-    tested_on=f"{metadata['test_month']}, a later month than any it learned from",
+    tested_on=f"KKBox users in {metadata['test_month']}, a later month than any it "
+    "learned from",
     note=note,
 )

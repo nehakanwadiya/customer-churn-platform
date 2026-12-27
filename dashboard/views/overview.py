@@ -1,4 +1,4 @@
-"""Overview: how large the churn risk is, where it is and what drives it."""
+"""All customers: how many may leave, who they are and what drives the risk."""
 
 import streamlit as st
 
@@ -7,25 +7,34 @@ from dashboard.components import (
     current_selection,
     money,
     show_chart,
+    show_intro,
     show_numbers,
+    show_offer_settings,
     show_risk_levels,
 )
 from dashboard.customers import GROUPS, LABELS, find_insights, group_risks
 
-scored, table, _ = current_selection()
+selection = current_selection()
+scored, table = selection.scored, selection.table
 contacts = table[table["contact"]]
 
-st.title("Customer overview")
+show_intro(
+    "All customers",
+    "How many customers may leave, which groups they belong to, and what drives the "
+    "risk.",
+    selection.source,
+)
 
 show_numbers(
     {
         "Customers": f"{len(table):,}",
-        "Average churn risk": f"{table['churn_risk'].mean():.1%}",
+        "Average risk of leaving": f"{table['churn_risk'].mean():.1%}",
         "Worth an offer": f"{len(contacts):,}",
-        "Expected benefit": money(contacts["expected_benefit"].sum()),
+        "Expected gain": money(contacts["expected_benefit"].sum()),
     },
-    {"Expected benefit": "Revenue kept by these offers, minus their cost"},
+    {"Expected gain": "Revenue kept by these offers, minus their cost"},
 )
+show_offer_settings("telco", selection.offer)
 
 st.subheader("What stands out")
 st.markdown("\n".join(f"- {text}" for text in find_insights(table)))

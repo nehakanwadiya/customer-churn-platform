@@ -120,8 +120,9 @@ def find_insights(table: pd.DataFrame) -> list[str]:
     ]
     if len(high):
         insights.append(
-            f"The high-risk level holds **{len(high) / len(table):.0%} of customers**, "
-            f"but **{high['churn_risk'].sum() / expected:.0%} of the expected churn**."
+            f"Only **{len(high) / len(table):.0%} of customers** have a high risk, but "
+            f"they are **{high['churn_risk'].sum() / expected:.0%} of those who would "
+            "leave**."
         )
 
     contrasts = []

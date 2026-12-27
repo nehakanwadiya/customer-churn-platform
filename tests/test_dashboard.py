@@ -1,6 +1,7 @@
 """Tests for the dashboard: the numbers behind it, and every page."""
 
 import copy
+import re
 
 import numpy as np
 import pandas as pd
@@ -8,6 +9,7 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from dashboard import markup
 from dashboard.customers import (
     add_decisions,
     find_insights,
@@ -22,7 +24,7 @@ from src.models.telco_training import describe_training, train_final_model
 from src.utils.config import PROJECT_ROOT, load_config
 
 OFFER = RetentionOffer(cost=50, success_rate=0.3, months_kept=12)
-VIEWS = ("overview", "offers", "customer", "model")
+VIEWS = ("start", "offers", "overview", "customer", "model")
 
 
 @pytest.fixture
@@ -134,6 +136,24 @@ def metrics_of(app) -> dict[str, str]:
     return {metric.label: metric.value for metric in app.metric}
 
 
+def test_answer_follows_the_expected_gain():
+    reasons = [("Contract: <b>Monthly</b>", 1.2), ("Tech support: Yes", -0.4)]
+    worthwhile = markup.answer(0.8, 0.27, reasons, benefit=182)
+    assert "Make an offer." in worthwhile and "$182" in worthwhile
+    assert worthwhile.index("Raises") < worthwhile.index("Lowers")
+    assert "&lt;b&gt;Monthly" in worthwhile  # Texts cannot add their own HTML
+    too_expensive = markup.answer(0.004, None, reasons, benefit=-48)
+    assert "No offer." in too_expensive and "almost none" in too_expensive
+
+
+def answer_of(app) -> str:
+    return next(html.body for html in app.get("html") if 'class="answer"' in html.body)
+
+
+def risk_of(answer: str) -> int:
+    return int(re.search(r'class="number">(\d+)%', answer)[1])
+
+
 def test_every_page_opens(app):
     app.run()
     for view in VIEWS:
@@ -144,19 +164,22 @@ def test_every_page_opens(app):
 
 
 def test_overview_shows_all_customers(app):
-    app.run()
+    app.switch_page("views/overview.py").run()
     assert metrics_of(app)["Customers"] == "80"
 
 
 def test_offer_assumptions_change_every_page(app):
-    app.run()
+    app.switch_page("views/overview.py").run()
     before = int(metrics_of(app)["Worth an offer"])
-    app.sidebar.number_input[0].set_value(300.0).run()
+    app.number_input(key="telco_cost").set_value(300.0).run()
     after = int(metrics_of(app)["Worth an offer"])
     assert after < before
 
-    app.sidebar.number_input[0].set_value(5000.0).run()
+    app.number_input(key="telco_cost").set_value(5000.0).run()
+    # Also after a page without these settings
+    app.switch_page("views/start.py").run()
     app.switch_page("views/offers.py").run()
+    assert app.number_input(key="telco_cost").value == 5000
     assert "does not pay off" in app.info[0].value
 
 
@@ -166,7 +189,7 @@ def test_limit_selects_the_best_customers(app):
     everyone = app.dataframe[0].value
     limit = next(s for s in app.main.slider if "How many" in s.label)
     limit.set_value(5).run()
-    assert metrics_of(app)["Customers to contact"] == "5"
+    assert metrics_of(app)["Customers to call"] == "5"
     pd.testing.assert_frame_equal(app.dataframe[0].value, everyone.head(5))
 
 
@@ -175,6 +198,20 @@ def test_filter_limits_the_customers(app):
     app.switch_page("views/offers.py").run()
     app.multiselect[1].set_value(["Month-to-month"]).run()
     assert set(app.dataframe[0].value["Contract"]) == {"Month-to-month"}
+
+
+def test_start_page_answers_for_the_described_customer(app):
+    app.run()
+    months = app.session_state["try_months"]
+    new = answer_of(app)
+    next(b for b in app.button if b.label == "Loyal for years").click().run()
+    assert app.session_state["try_months"] > months
+    assert risk_of(new) > risk_of(answer_of(app))
+
+    # Without internet, there is nothing to add to it
+    app.segmented_control(key="try_internet").set_value("No").run()
+    assert not app.exception
+    assert app.pills(key="try_extras").disabled
 
 
 def test_missing_model_is_explained(app, tmp_path):
@@ -187,8 +224,8 @@ def test_missing_model_is_explained(app, tmp_path):
 
 def test_without_the_dataset_the_customers_are_made_up(app, tmp_path):
     (tmp_path / "raw.csv").unlink()
-    app.run()
-    assert "made up" in app.info[0].value
+    app.switch_page("views/overview.py").run()
+    assert "500 made-up customers" in app.caption[0].value
     assert metrics_of(app)["Customers"] == "500"
     assert app.sidebar.file_uploader
 
@@ -197,10 +234,10 @@ def test_online_there_is_no_real_customer_and_no_upload(app, monkeypatch):
     monkeypatch.setenv("CICPP_ONLINE", "1")
     app.run()
     assert not app.sidebar.file_uploader
-    for view in VIEWS:
+    for view in ("offers", "overview", "customer"):
         app.switch_page(f"views/{view}.py").run()
         assert not app.exception, view
-        assert "made up" in app.info[0].value
+        assert "made-up customers" in app.caption[0].value
     app.switch_page("views/offers.py").run()
     assert app.dataframe[0].value["Customer"].str.startswith("DEMO-").all()
 
@@ -214,7 +251,7 @@ def test_online_there_is_no_real_customer_and_no_upload(app, monkeypatch):
     ],
 )
 def test_unusable_file_is_explained(app, content, message):
-    app.run()
+    app.switch_page("views/overview.py").run()
     app.sidebar.file_uploader[0].set_value(("customers.csv", content, "text/csv"))
     app.run()
     assert not app.exception
@@ -223,7 +260,7 @@ def test_unusable_file_is_explained(app, content, message):
 
 def test_uploaded_customers_replace_the_test_customers(app, raw_customers):
     content = raw_customers.drop(columns="Churn").head(12).to_csv(index=False)
-    app.run()
+    app.switch_page("views/overview.py").run()
     file = ("customers.csv", content.encode(), "text/csv")
     app.sidebar.file_uploader[0].set_value(file).run()
     assert metrics_of(app)["Customers"] == "12"

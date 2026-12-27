@@ -17,6 +17,8 @@ SERVICES = {  # Share of internet customers who have it, and the price per month
     "StreamingTV": (0.49, 10),
     "StreamingMovies": (0.49, 10),
 }
+PHONE_PRICE = 20
+SECOND_LINE_PRICE = 5
 INTERNET_PRICES = {"DSL": 25, "Fiber optic": 50, "No": 0}
 # Shortest and longest usual time as a customer, in months
 TENURE = {"Month-to-month": (0, 45), "One year": (10, 72), "Two year": (24, 72)}
@@ -41,7 +43,7 @@ def make_sample_customers(count: int = 500, seed: int = 42) -> pd.DataFrame:
     phone = yes(0.72) | (internet != "DSL")  # Everyone has at least one service
     several_lines = phone & yes(0.45)
 
-    price = 20 * phone + 5 * several_lines
+    price = PHONE_PRICE * phone + SECOND_LINE_PRICE * several_lines
     price = price + np.array([INTERNET_PRICES[name] for name in internet])
     services = {}
     for name, (share, cost) in SERVICES.items():

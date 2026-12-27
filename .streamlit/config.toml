@@ -9,8 +9,23 @@ gatherUsageStats = false
 [client]
 toolbarMode = "minimal"
 
-[theme.light]
-primaryColor = "#257de0"
-
-[theme.dark]
-primaryColor = "#257de0"
+# One look for everyone, also for visitors whose computer uses a dark theme.
+# dashboard/style.css and dashboard/charts.py use the same colors.
+[theme]
+base = "light"
+primaryColor = "#00806B"
+backgroundColor = "#EFF5F3"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#12312E"
+borderColor = "#C9DAD6"
+linkColor = "#00705E"
+font = "Instrument Sans:https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap, sans-serif"
+headingFont = "Bricolage Grotesque:https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500..800&display=swap, sans-serif"
+headingFontSizes = ["2.6rem", "1.7rem", "1.25rem"]
+headingFontWeights = [700, 650, 600]
+metricValueFontSize = "2rem"
+metricValueFontWeight = 600
+baseRadius = "0.75rem"
+buttonRadius = "full"
+showWidgetBorder = true
+dataframeHeaderBackgroundColor = "#E2EDEA"

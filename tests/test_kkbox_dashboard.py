@@ -122,10 +122,10 @@ def test_overview_follows_the_offer(app):
     numbers = {metric.label: metric.value for metric in app.metric}
     assert numbers["Users"] == "20,000"
     before = int(numbers["Worth an offer"].replace(",", ""))
-    app.sidebar.number_input[0].set_value(100.0).run()
+    app.number_input(key="kkbox_cost").set_value(100.0).run()
     after = next(m.value for m in app.metric if m.label == "Worth an offer")
     assert int(after.replace(",", "")) < before
-    app.sidebar.number_input[0].set_value(5000.0).run()
+    app.number_input(key="kkbox_cost").set_value(5000.0).run()
     assert "does not pay off" in app.info[0].value
 
 

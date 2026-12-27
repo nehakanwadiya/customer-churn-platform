@@ -1,0 +1,80 @@
+/* The look of the dashboard, on top of the theme in .streamlit/config.toml.
+   Orange always means leaving, green means staying. */
+.stApp {
+  --ink: #12312e;
+  --ink-soft: #48625e;
+  --line: #c9dad6;
+  --card: #ffffff;
+  --deep: #0e3b39;
+  --stay: #00806b;
+  --leave: #e8590c;
+  --leave-text: #b04005; /* Dark enough for small text */
+  --display: "Bricolage Grotesque", sans-serif;
+}
+.stMainBlockContainer { max-width: 1140px; padding-top: 5rem; }
+.stApp h1, .stApp h2 { letter-spacing: -0.02em; text-wrap-style: balance; }
+.stApp p, .stApp li { text-wrap-style: pretty; }
+/* Streamlit shows notes half transparent, which is hard to read */
+.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] p { color: var(--ink-soft); opacity: 1; }
+
+/* Introduction of every page */
+.st-key-intro p { font-size: 1.15rem; line-height: 1.55; max-width: 62ch; color: var(--ink-soft); }
+.st-key-intro [data-testid="stCaptionContainer"] p { font-size: 0.9rem; }
+[data-testid="stMetric"] { background: var(--card); }
+[data-testid="stTable"] { background: var(--card); border-radius: 0.75rem; }
+
+/* Start page: what it does */
+.hero {
+  background: var(--deep); color: #fff; border-radius: 1.5rem;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(1.75rem, 4vw, 3.5rem); align-items: center;
+}
+.hero h1 { color: #fff; font: 700 clamp(2.1rem, 3.6vw, 2.75rem)/1.08 var(--display); margin: 0 0 1.1rem; padding: 0; }
+.hero p { font-size: 1.1rem; line-height: 1.55; color: #d3e5e1; margin: 0; max-width: 46ch; }
+.hero h2 { color: #fff; font: 600 1.25rem/1.3 var(--display); margin: 0 0 1.1rem; padding: 0; letter-spacing: 0; }
+.crowds { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 2.5vw, 2rem); }
+.crowds figure { margin: 0; }
+.crowds img { display: block; width: 100%; height: auto; }
+.crowds figcaption { margin-top: 0.8rem; color: #d3e5e1; font-size: 0.98rem; line-height: 1.4; }
+.crowds strong { display: block; font: 700 1.5rem/1.2 var(--display); color: #ff9a66; }
+.hero .crowd-note { font-size: 0.9rem; margin-top: 1.1rem; color: #b4cfca; max-width: none; }
+
+/* Start page: how it works */
+.stApp ol.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.75rem; }
+.steps li { counter-increment: step; margin: 0; padding: 1rem 0 0; border-top: 3px solid var(--stay); }
+.steps li::before { content: counter(step); font: 700 1.5rem/1 var(--display); color: var(--stay); }
+.steps h3 { font: 600 1.15rem/1.3 var(--display); margin: 0.5rem 0 0.35rem; padding: 0; }
+.steps p { margin: 0; line-height: 1.5; color: var(--ink-soft); }
+
+/* The answer for one customer */
+.answer { background: var(--card); border: 1px solid var(--line); border-radius: 1.25rem; padding: clamp(1.25rem, 3vw, 2rem); }
+.answer p { margin: 0; line-height: 1.5; }
+.answer .number { font: 700 clamp(3.2rem, 8vw, 4.6rem)/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0.2rem 0 0.9rem; }
+.answer .scale { position: relative; height: 0.9rem; border-radius: 1rem; background: #d5e7e2; }
+.answer .fill { position: absolute; inset: 0 auto 0 0; min-width: 0.9rem; border-radius: 1rem; background: var(--leave); transition: width 0.35s ease-out; }
+.answer .average { position: absolute; top: -0.3rem; bottom: -0.3rem; width: 2px; background: var(--ink); }
+.answer .scale-note { font-size: 0.9rem; color: var(--ink-soft); margin: 0.55rem 0 1.1rem; }
+.answer h3 { font: 600 1.05rem/1.3 var(--display); margin: 1.3rem 0 0.4rem; padding: 0; }
+.stApp .answer ul { list-style: none; margin: 0; padding: 0; }
+.answer li { display: flex; gap: 0.75rem; margin: 0; padding: 0.4rem 0; border-top: 1px solid #e4eeeb; }
+.answer li b { flex: 0 0 4.6rem; }
+.answer .up b { color: var(--leave-text); }
+.answer .down b { color: var(--stay); }
+.answer .advice { margin-top: 1.2rem; padding: 0.9rem 1.1rem; border-radius: 0.9rem; background: #e2edea; }
+
+/* Test results in plain words */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.facts p { margin: 0; padding: 1.1rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; line-height: 1.45; }
+.facts strong { display: block; font: 700 2.2rem/1.1 var(--display); margin-bottom: 0.3rem; }
+
+@media (max-width: 860px) {
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .stApp ol.steps { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 520px) {
+  .stApp ol.steps { grid-template-columns: 1fr; }
+  .stMainBlockContainer { padding-left: 1rem; padding-right: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .answer .fill { transition: none; } }

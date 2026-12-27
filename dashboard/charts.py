@@ -1,7 +1,7 @@
 """Interactive charts for the dashboard.
 
-Text and background follow the light or dark theme of Streamlit. The colors of the bars
-work on both.
+Text and background follow the theme in .streamlit/config.toml. As everywhere in the
+dashboard, orange means leaving and green means staying.
 """
 
 from collections.abc import Sequence
@@ -10,10 +10,12 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
-from src.utils.colors import CHURNED_COLOR, STAYED_COLOR
-
-NEUTRAL_COLOR = "#808080"  # For values without a good or bad direction
-BAR_HEIGHT = 38
+# This pair stays distinguishable for color-blind readers
+LEAVE_COLOR = "#E8590C"
+STAY_COLOR = "#00806B"
+NEUTRAL_COLOR = "#6F8C87"  # For values without a good or bad direction
+BAR_HEIGHT = 40
+TEXT_SIZE = 14
 
 
 def risk_bars(risks: pd.Series, customers: pd.Series) -> go.Figure:
@@ -21,7 +23,7 @@ def risk_bars(risks: pd.Series, customers: pd.Series) -> go.Figure:
     return _bars(
         [str(name) for name in risks.index],
         risks,
-        color=CHURNED_COLOR,
+        color=LEAVE_COLOR,
         text=[f"{risk:.0%}" for risk in risks],
         hover=[
             f"<b>{risk:.1%}</b><br>{count:,} customers"
@@ -48,7 +50,7 @@ def effect_bars(labels: Sequence[str], effects: Sequence[float]) -> go.Figure:
     figure = _bars(
         labels,
         effects,
-        color=[CHURNED_COLOR if effect > 0 else STAYED_COLOR for effect in effects],
+        color=[LEAVE_COLOR if effect > 0 else STAY_COLOR for effect in effects],
         text=["Raises" if effect > 0 else "Lowers" for effect in effects],
         hover=[f"Multiplies the odds of leaving by <b>{x:.2f}</b>" for x in factors],
     )
@@ -73,7 +75,7 @@ def benefit_curve(
             x=np.arange(1, len(total) + 1) * step,
             y=total,
             mode="lines",
-            line={"color": STAYED_COLOR, "width": 2},
+            line={"color": STAY_COLOR, "width": 3},
             hovertemplate=f"<b>{currency}%{{y:,.0f}}</b><br>%{{x:,}} customers"
             "<extra></extra>",
         )
@@ -82,8 +84,9 @@ def benefit_curve(
         x=[chosen * step],
         y=[total[chosen - 1]],
         mode="markers+text",
-        marker={"color": STAYED_COLOR, "size": 11},
-        text=[f"{chosen * step:,} contacts: {currency}{total[chosen - 1]:,.0f}"],
+        marker={"color": STAY_COLOR, "size": 12},
+        text=[f"{chosen * step:,} offers: {currency}{total[chosen - 1]:,.0f}"],
+        textfont={"size": TEXT_SIZE},
         textposition="top center",
         cliponaxis=False,
         hoverinfo="skip",
@@ -95,9 +98,9 @@ def benefit_curve(
         # Room for the label above the highest point
         margin={"l": 0, "r": 10, "t": 30, "b": 0},
     )
-    figure.update_xaxes(title="Contacted customers, best first", showgrid=False)
+    figure.update_xaxes(title="Number of offers, best customers first", showgrid=False)
     figure.update_yaxes(
-        title="Expected benefit", tickprefix=currency, tickformat=",.0f"
+        title="Expected gain", tickprefix=currency, tickformat=",.0f"
     )
     return figure
 
@@ -116,8 +119,9 @@ def _bars(
             x=list(values),
             orientation="h",
             width=0.6,
-            marker={"color": color, "cornerradius": 3},
+            marker={"color": color, "cornerradius": 4},
             text=text,
+            textfont={"size": TEXT_SIZE},
             textposition="outside",
             cliponaxis=False,
             hovertext=hover,
@@ -134,6 +138,7 @@ def _bars(
         tickvals=list(range(len(labels))),
         ticktext=list(labels),
         autorange="reversed",
+        tickfont={"size": TEXT_SIZE},
         showgrid=False,
         automargin=True,
     )
