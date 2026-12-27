@@ -1,5 +1,7 @@
 """Cross-validate churn models, shared by both datasets."""
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator
@@ -48,9 +50,16 @@ def out_of_fold_probabilities(
     data: pd.DataFrame,
     target: pd.Series,
     folds: BaseCrossValidator,
+    fit_options: dict[str, Any] | None = None,
 ) -> np.ndarray:
     """Return each customer's churn probability from a model that never saw them."""
     probabilities = cross_val_predict(
-        model, data, target, cv=folds, method="predict_proba", n_jobs=PARALLEL_FOLDS
+        model,
+        data,
+        target,
+        cv=folds,
+        method="predict_proba",
+        params=fit_options,
+        n_jobs=PARALLEL_FOLDS,
     )
     return probabilities[:, 1]

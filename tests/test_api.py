@@ -2,12 +2,15 @@
 
 import copy
 import json
+import sqlite3
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 
 from api import main
 from api.schemas import EXAMPLE_CUSTOMER, Customer, to_raw_table
+from monitoring.prediction_log import PredictionLog
 from src.data.telco import CATEGORIES, EXPECTED_COLUMNS, TARGET_COLUMN
 from src.models.explanations import LinearExplainer
 from src.models.model_store import ModelStoreError, save_model
@@ -25,9 +28,10 @@ METADATA = {
 
 @pytest.fixture
 def config(tmp_path, monkeypatch):
-    """Let the service look for models in an empty test folder."""
+    """Let the service use an empty test folder for models and stored predictions."""
     config = copy.deepcopy(load_config())
     config["paths"]["models"] = str(tmp_path)
+    config["monitoring"]["telco_database"] = str(tmp_path / "log.db")
     monkeypatch.setattr(main, "load_config", lambda: config)
     return config
 
@@ -165,6 +169,28 @@ def test_customer_data_is_not_logged(client, caplog):
     client.post("/predict", json=EXAMPLE_CUSTOMER)
     assert "POST /predict -> 200" in caplog.text
     assert "0001-AAAAA" not in caplog.text
+
+
+def test_predictions_are_stored_for_monitoring(client, tmp_path):
+    client.post("/predict/batch", json={"customers": [EXAMPLE_CUSTOMER] * 2})
+    client.post("/predict", json=EXAMPLE_CUSTOMER | {"customerID": "other"})
+
+    log = PredictionLog(tmp_path / "log.db")
+    customers, results = log.read(datetime(2026, 1, 1, tzinfo=UTC), "v1")
+
+    assert results["customer_id"].tolist() == ["0001-AAAAA", "other"]
+    assert customers.loc[0].to_dict() == {
+        name: str(value) for name, value in EXAMPLE_CUSTOMER.items()
+    }
+
+
+def test_service_works_even_if_storing_fails(client, monkeypatch, caplog):
+    def fail(*args, **kwargs):
+        raise sqlite3.OperationalError("disk is full")
+
+    monkeypatch.setattr(main.app.state.log, "add_predictions", fail)
+    assert client.post("/predict", json=EXAMPLE_CUSTOMER).status_code == 200
+    assert "Could not store 1 predictions" in caplog.text
 
 
 def test_service_does_not_start_without_a_model(config):

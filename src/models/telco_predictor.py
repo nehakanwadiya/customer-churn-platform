@@ -48,9 +48,11 @@ class TelcoPredictor:
         offer: RetentionOffer,
         version: str = "unsaved",
         metadata: dict[str, Any] | None = None,
+        reference: dict[str, Any] | None = None,
     ) -> None:
         self.version = version
         self.metadata = metadata or {}
+        self.reference = reference or {}  # The training customers, for monitoring
         self._model = model
         self._explainer = explainer
         self._offer = offer
@@ -107,4 +109,5 @@ def load_telco_predictor(config: dict[str, Any], version: str) -> TelcoPredictor
         offer=RetentionOffer(**config["datasets"]["telco"]["retention_offer"]),
         version=saved.version,
         metadata=saved.metadata,
+        reference=saved.artifact.get("reference"),
     )

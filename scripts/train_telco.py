@@ -11,21 +11,17 @@ MLflow and writes reports/telco_final_model.md. Takes less than a minute.
 """
 
 import logging
-import platform
-import subprocess
 import sys
-from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
 import pandas as pd
 from sklearn.metrics import confusion_matrix
-from sklearn.pipeline import Pipeline
 
+from monitoring.telco import build_telco_reference
 from src.data.telco import ID_COLUMN, TARGET_COLUMN, load_valid_telco
 from src.data.validation import file_sha256
 from src.evaluation.metrics import churn_metrics, metric_ranges
-from src.models.explanations import LinearExplainer
 from src.models.model_store import save_model
 from src.models.retention import RetentionOffer
 from src.models.telco_models import FINAL_MODEL, build_tuned_model
@@ -36,7 +32,8 @@ from src.models.telco_predictor import (
     load_telco_predictor,
     telco_model_folder,
 )
-from src.utils.config import PROJECT_ROOT, load_config, resolve_path
+from src.models.telco_training import describe_training, train_final_model
+from src.utils.config import load_config, resolve_path
 from src.utils.logger import setup_logging
 from src.utils.markdown import markdown_table
 from src.utils.tracking import log_final_model, start_experiment
@@ -52,21 +49,6 @@ METRIC_NAMES = {
     "f1": "F1",
     "accuracy": "Accuracy",
 }
-
-
-def current_commit() -> str:
-    """Return the Git commit of the code, or "unknown" without Git."""
-    try:
-        result = subprocess.run(
-            ["git", "describe", "--always", "--dirty", "--abbrev=12"],
-            cwd=PROJECT_ROOT,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-    except (OSError, subprocess.CalledProcessError):
-        return "unknown"
-    return result.stdout.strip()
 
 
 def check_same_risks(
@@ -205,32 +187,6 @@ def evaluate_on_validation(
     return churn_metrics(validation[TARGET_COLUMN], risks)
 
 
-def describe_run(
-    model: Pipeline,
-    data: pd.DataFrame,
-    metrics: dict[str, float],
-    telco: dict[str, Any],
-    seed: int,
-) -> dict[str, Any]:
-    """Collect everything needed to repeat this training run."""
-    settings = model.named_steps["classifier"].get_params()
-    raw_path = resolve_path(telco["raw_dir"]) / telco["raw_file"]
-    return {
-        "model": FINAL_MODEL,
-        "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "git_commit": current_commit(),
-        "python_version": platform.python_version(),
-        "raw_data_sha256": file_sha256(raw_path),
-        "training_rows": len(data),
-        "training_churn_rate": round(float(data[TARGET_COLUMN].mean()), 4),
-        "seed": seed,
-        "settings": {
-            name: settings[name] for name in ("alpha", "l1_ratio", "solver", "max_iter")
-        },
-        "test_metrics": {name: round(value, 4) for name, value in metrics.items()},
-    }
-
-
 def main() -> int:
     """Train, test and save the final model, and return the exit code."""
     config = load_config()
@@ -240,22 +196,21 @@ def main() -> int:
     offer = RetentionOffer(**telco["retention_offer"])
 
     folder = resolve_path(telco["processed_dir"])
+    raw_path = resolve_path(telco["raw_dir"]) / telco["raw_file"]
     try:
         train, validation, test = (
             pd.read_parquet(folder / f"{name}.parquet")
             for name in ("train", "validation", "test")
         )
-        raw = load_valid_telco(
-            resolve_path(telco["raw_dir"]) / telco["raw_file"], telco["expected_rows"]
-        )
+        raw = load_valid_telco(raw_path, telco["expected_rows"])
     except FileNotFoundError as error:
         logger.error("%s. Run scripts.prepare_telco first.", error)
         return 1
 
     logger.info("Training on the training and validation sets")
     data = pd.concat([train, validation], ignore_index=True)
-    model = build_tuned_model(FINAL_MODEL, seed).fit(data, data[TARGET_COLUMN])
-    explainer = LinearExplainer(model, data)
+    trained = train_final_model(data, seed)
+    model, explainer = trained.model, trained.explainer
 
     logger.info("Testing on %d customers", len(test))
     churned = test[TARGET_COLUMN].to_numpy()
@@ -265,9 +220,14 @@ def main() -> int:
     check_same_risks(predictions, risks)
     metrics = churn_metrics(churned, risks)
 
-    metadata = describe_run(model, data, metrics, telco, seed)
+    metadata = describe_training(trained, data, metrics, seed) | {
+        "raw_data_sha256": file_sha256(raw_path)
+    }
+    reference = build_telco_reference(data, trained.typical_risks)
     version = save_model(
-        telco_model_folder(config), {"model": model, "explainer": explainer}, metadata
+        telco_model_folder(config),
+        {"model": model, "explainer": explainer, "reference": reference},
+        metadata,
     )
     # The saved file must give the same predictions as the model in memory
     reloaded = load_telco_predictor(config, version)

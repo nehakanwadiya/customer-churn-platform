@@ -212,6 +212,28 @@ def draw_importance(ax: Axes, importance: pd.Series) -> None:
     ax.grid(axis="x")
 
 
+def draw_drift(ax: Axes, drift: pd.Series, noticeable: float, large: float) -> None:
+    """Draw the change of each feature, with lines at the limits."""
+    draw_importance(ax, drift)
+    for value in ax.texts:
+        # Keep the values readable where a line passes behind them
+        value.set_bbox({"facecolor": "white", "edgecolor": "none", "pad": 1.5})
+    for limit, style, label in (
+        (noticeable, (0, (4, 3)), "Noticeable"),
+        (large, "solid", "Large"),
+    ):
+        ax.axvline(limit, color=CHURNED_COLOR, linewidth=1.5, ls=style, zorder=0.9)
+        ax.text(
+            limit,
+            1.01,
+            f"{label} ({limit})",
+            transform=ax.get_xaxis_transform(),
+            ha="center",
+            va="bottom",
+            color=INK,
+        )
+
+
 def draw_effects(ax: Axes, effects: pd.Series) -> None:
     """Draw one bar per effect, colored by whether it raises or lowers the risk."""
     for raises, color, label in (

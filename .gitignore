@@ -13,6 +13,7 @@ venv/
 # Only the empty folder structure is tracked, through .gitkeep files.
 data/raw/**
 data/processed/**
+data/monitoring/**
 !data/**/
 !data/**/.gitkeep
 

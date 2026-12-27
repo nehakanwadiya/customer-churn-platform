@@ -10,12 +10,14 @@ not make it reachable from the internet without one in front of it.
 """
 
 import logging
+import sqlite3
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Body, Depends, FastAPI, Request, Response
+import pandas as pd
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -28,7 +30,10 @@ from api.schemas import (
     to_raw_table,
     to_response,
 )
+from monitoring.prediction_log import PredictionLog
+from monitoring.telco import telco_log_path
 from src.models.telco_predictor import (
+    CustomerPrediction,
     InvalidCustomerError,
     TelcoPredictor,
     load_telco_predictor,
@@ -48,6 +53,7 @@ async def load_model_at_start(app: FastAPI) -> AsyncIterator[None]:
     setup_logging(config["logging"]["level"])
     version = config["datasets"]["telco"]["model_version"]
     app.state.predictor = load_telco_predictor(config, version)
+    app.state.log = PredictionLog(telco_log_path(config))
     logger.info("Serving model %s", app.state.predictor.version)
     yield
 
@@ -65,6 +71,37 @@ def get_predictor(request: Request) -> TelcoPredictor:
 
 
 Predictor = Annotated[TelcoPredictor, Depends(get_predictor)]
+
+
+class CustomerScorer:
+    """Score customers and remember the predictions for monitoring."""
+
+    def __init__(
+        self, request: Request, predictor: Predictor, background: BackgroundTasks
+    ) -> None:
+        self._log: PredictionLog = request.app.state.log
+        self._predictor = predictor
+        self._background = background
+
+    def score(self, customers: list[Customer]) -> list[PredictionResponse]:
+        table = to_raw_table(customers)
+        predictions = self._predictor.predict(table)
+        # Runs after the response is sent, so the caller does not have to wait
+        self._background.add_task(self._remember, table, predictions)
+        version = self._predictor.version
+        return [to_response(prediction, version) for prediction in predictions]
+
+    def _remember(
+        self, table: pd.DataFrame, predictions: list[CustomerPrediction]
+    ) -> None:
+        try:
+            self._log.add_predictions(table, predictions, self._predictor.version)
+        except (OSError, sqlite3.Error):
+            # Monitoring must never stop the service from working
+            logger.exception("Could not store %d predictions", len(predictions))
+
+
+Scorer = Annotated[CustomerScorer, Depends()]
 
 
 @app.middleware("http")
@@ -122,9 +159,9 @@ def model_details(predictor: Predictor) -> ModelResponse:
 
 
 @app.post("/predict")
-def predict(customer: Customer, predictor: Predictor) -> PredictionResponse:
+def predict(customer: Customer, scorer: Scorer) -> PredictionResponse:
     """Predict the churn risk of one customer."""
-    return _predict([customer], predictor)[0]
+    return scorer.score([customer])[0]
 
 
 @app.post("/predict/batch")
@@ -132,17 +169,11 @@ def predict_batch(
     customers: Annotated[
         list[Customer], Body(embed=True, min_length=1, max_length=MAX_BATCH_SIZE)
     ],
-    predictor: Predictor,
+    scorer: Scorer,
 ) -> BatchResponse:
     """Predict the churn risk of up to 1,000 customers.
 
     For many customers, this is much faster than one request for each of them.
     """
-    return BatchResponse(predictions=_predict(customers, predictor))
+    return BatchResponse(predictions=scorer.score(customers))
 
-
-def _predict(
-    customers: list[Customer], predictor: TelcoPredictor
-) -> list[PredictionResponse]:
-    predictions = predictor.predict(to_raw_table(customers))
-    return [to_response(prediction, predictor.version) for prediction in predictions]

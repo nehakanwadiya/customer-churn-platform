@@ -4,5 +4,6 @@
 !api
 !configs/config.yaml
 !models/telco
+!monitoring
 !src
 **/__pycache__

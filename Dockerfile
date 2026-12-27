@@ -12,11 +12,12 @@ RUN pip install --no-cache-dir -r api/requirements.txt
 
 COPY configs/config.yaml configs/config.yaml
 COPY src src
+COPY monitoring monitoring
 COPY api api
 COPY models/telco models/telco
 
-# The service only needs to read files, so it does not run as root
-RUN useradd --no-create-home app
+# The service does not run as root. It only writes to the folder for monitoring.
+RUN useradd --no-create-home app && install -d -o app data/monitoring
 USER app
 
 EXPOSE 8000

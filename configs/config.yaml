@@ -15,6 +15,10 @@ paths:
 mlflow:
   database: mlflow.db
 
+monitoring:
+  telco_database: data/monitoring/telco.db
+  window_days: 30
+
 datasets:
   telco:
     raw_dir: data/raw/telco
