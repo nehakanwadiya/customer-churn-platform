@@ -1,0 +1,71 @@
+"""The algorithms compared on the Telco data, each with its preprocessing."""
+
+from catboost import CatBoostClassifier
+from lightgbm import LGBMClassifier
+from sklearn.base import ClassifierMixin
+from sklearn.dummy import DummyClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.tree import DecisionTreeClassifier
+from xgboost import XGBClassifier
+
+from src.features.telco_preprocessor import build_preprocessor
+
+BASELINE = "Baseline (no model)"
+LOGISTIC_REGRESSION = "Logistic Regression"
+MODEL_NAMES = (
+    LOGISTIC_REGRESSION,
+    "Decision Tree",
+    "Random Forest",
+    "HistGradientBoosting",
+    "XGBoost",
+    "LightGBM",
+    "CatBoost",
+)
+
+
+def build_model(name: str, seed: int, churn_weight: float = 1.0) -> Pipeline:
+    """Return an untrained pipeline with the library's default settings.
+
+    ``churn_weight`` is how much one churner counts compared with one customer who
+    stayed. 1 means no correction for class imbalance.
+    """
+    preprocessor = build_preprocessor(for_linear_model=name == LOGISTIC_REGRESSION)
+    classifier = _build_classifier(name, seed, churn_weight)
+    return Pipeline([("preprocessor", preprocessor), ("classifier", classifier)])
+
+
+def _build_classifier(name: str, seed: int, churn_weight: float) -> ClassifierMixin:
+    # Each model uses one thread, because the cross-validation folds run in parallel.
+    weights = {0: 1.0, 1: churn_weight}
+    match name:
+        case "Baseline (no model)":
+            return DummyClassifier(strategy="prior")
+        case "Logistic Regression":
+            return LogisticRegression(class_weight=weights, max_iter=1000)
+        case "Decision Tree":
+            return DecisionTreeClassifier(class_weight=weights, random_state=seed)
+        case "Random Forest":
+            return RandomForestClassifier(class_weight=weights, random_state=seed)
+        case "HistGradientBoosting":
+            return HistGradientBoostingClassifier(
+                class_weight=weights, random_state=seed
+            )
+        case "XGBoost":
+            return XGBClassifier(
+                scale_pos_weight=churn_weight, random_state=seed, n_jobs=1
+            )
+        case "LightGBM":
+            return LGBMClassifier(
+                class_weight=weights, random_state=seed, n_jobs=1, verbose=-1
+            )
+        case "CatBoost":
+            return CatBoostClassifier(
+                scale_pos_weight=churn_weight,
+                random_seed=seed,
+                thread_count=1,
+                verbose=False,
+                allow_writing_files=False,
+            )
+    raise ValueError(f"Unknown model: {name}")

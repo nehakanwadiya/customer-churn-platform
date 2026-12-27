@@ -116,6 +116,34 @@ def draw_churn_rates(ax: Axes, rates: pd.Series, overall: float) -> None:
     ax.xaxis.set_major_formatter(PercentFormatter(xmax=1))
 
 
+def draw_score_gaps(
+    ax: Axes, seen: pd.Series, unseen: pd.Series, baseline: float
+) -> None:
+    """Draw each model's score on data it has seen and on new data, best at the top."""
+    unseen = unseen.sort_values()
+    seen = seen[unseen.index]
+    ax.hlines(unseen.index, unseen, seen, color=AXIS_COLOR, linewidth=2, zorder=1)
+    ax.scatter(seen, seen.index, s=70, color=AXIS_COLOR, label="Training data")
+    ax.scatter(unseen, unseen.index, s=70, color=STAYED_COLOR, label="New data")
+    for name, score in unseen.items():
+        ax.annotate(
+            f"{score:.2f}",
+            xy=(score, name),
+            xytext=(0, 8),
+            textcoords="offset points",
+            ha="center",
+        )
+    ax.axvline(
+        baseline,
+        color=MUTED_INK,
+        linewidth=1.5,
+        linestyle=(0, (4, 3)),
+        label=f"No model ({baseline:.2f})",
+    )
+    ax.margins(y=0.12)
+    ax.grid(axis="x")
+
+
 def draw_heatmap(ax: Axes, values: pd.DataFrame, fmt: str, vmax: float) -> None:
     """Draw a labeled heatmap that starts at zero. Missing cells are gray."""
     sns.heatmap(
