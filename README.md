@@ -1,7 +1,7 @@
 # Customer Intelligence & Churn Prediction Platform
 
 An end-to-end machine learning system that predicts customer churn and turns the
-predictions into retention insights. Work in progress: Phase 11 (API).
+predictions into retention insights. Work in progress: Phase 12 (Docker).
 
 ## Datasets
 
@@ -42,6 +42,8 @@ python -m uvicorn api.main:app --port 8000
 | `POST /predict` | Risk, decision and reasons for one customer |
 | `POST /predict/batch` | The same for up to 1,000 customers |
 
+To run the service in Docker, see [Deployment](docs/deployment.md).
+
 KKBox is large, so `configs/config.yaml` stores it in `D:/CICPP_data/kkbox`.
 Create that folder with `raw` and `processed` inside it, or change the two paths.
 
@@ -68,5 +70,6 @@ so that `src` can be imported. Run the tests with `python -m pytest`.
 | `models/` | Saved model artifacts (not committed) |
 | `reports/` | Generated figures and metrics |
 | `api/` | Prediction service |
+| `docs/` | Guides |
 | `monitoring/` | Production monitoring |
 | `tests/` | Automated tests |

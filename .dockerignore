@@ -1,0 +1,8 @@
+# Leave everything out except what the service needs.
+# This keeps the datasets, the reports and .venv out of the image.
+*
+!api
+!configs/config.yaml
+!models/telco
+!src
+**/__pycache__
