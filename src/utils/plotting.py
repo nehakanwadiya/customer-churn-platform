@@ -203,6 +203,33 @@ def draw_benefit_curve(ax: Axes, benefit: np.ndarray, chosen_share: float) -> No
     ax.grid(axis="y")
 
 
+def draw_importance(ax: Axes, importance: pd.Series) -> None:
+    """Draw one bar per feature. Gray, because importance has no direction."""
+    bars = ax.barh(importance.index, importance, height=0.6, color=MUTED_INK)
+    ax.bar_label(bars, fmt="{:.2f}", padding=4, color=INK)
+    ax.margins(x=0.1)
+    ax.invert_yaxis()
+    ax.grid(axis="x")
+
+
+def draw_effects(ax: Axes, effects: pd.Series) -> None:
+    """Draw one bar per effect, colored by whether it raises or lowers the risk."""
+    for raises, color, label in (
+        (True, CHURNED_COLOR, "Raises the risk"),
+        (False, STAYED_COLOR, "Lowers the risk"),
+    ):
+        # Keep a place for every effect, so that both groups share one order
+        group = effects.where((effects > 0) == raises)
+        if group.notna().any():
+            bars = ax.barh(group.index, group, height=0.6, color=color, label=label)
+            texts = ["" if np.isnan(value) else f"{value:+.2f}" for value in group]
+            ax.bar_label(bars, texts, padding=4, color=INK)
+    ax.axvline(0, color=AXIS_COLOR, linewidth=1)
+    ax.margins(x=0.1)
+    ax.invert_yaxis()
+    ax.grid(axis="x")
+
+
 def draw_heatmap(ax: Axes, values: pd.DataFrame, fmt: str, vmax: float) -> None:
     """Draw a labeled heatmap that starts at zero. Missing cells are gray."""
     sns.heatmap(

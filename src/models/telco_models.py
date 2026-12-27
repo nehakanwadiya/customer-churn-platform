@@ -29,6 +29,9 @@ MODEL_NAMES = (
     "CatBoost",
 )
 
+# Chosen in reports/telco_evaluation.md
+FINAL_MODEL = LOGISTIC_REGRESSION
+
 
 def build_model(
     name: str,

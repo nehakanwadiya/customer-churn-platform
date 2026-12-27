@@ -1,0 +1,75 @@
+"""Explain the predictions of a linear churn model. Shared by both datasets."""
+
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+import pandas as pd
+from sklearn.pipeline import Pipeline
+
+
+@dataclass(frozen=True)
+class Reason:
+    """One feature that moves a customer's risk away from the average."""
+
+    feature: str
+    value: Any
+    effect: float  # In log-odds: above 0 raises the churn risk, below 0 lowers it
+
+
+class LinearExplainer:
+    """Compute SHAP values: how much each feature adds to a prediction.
+
+    For a linear model they have a simple exact formula: the coefficient times the
+    distance from the average training customer. The tests check it against the shap
+    library, which is slow to load and therefore not needed for predictions.
+    """
+
+    def __init__(self, model: Pipeline, background: pd.DataFrame) -> None:
+        self._preprocessor = model.named_steps["preprocessor"]
+        self._coefficients = model.named_steps["classifier"].coef_[0]
+        encoded = self._preprocessor.transform(background)
+        self._average = encoded.mean()
+        self._features = original_features(encoded.columns, background.columns)
+
+    def contributions(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Return one row per customer and one column per original feature.
+
+        The parts of a feature that was split into several columns, such as the
+        contract type, are added up again.
+        """
+        encoded = self._preprocessor.transform(data)
+        effects = (encoded - self._average) * self._coefficients
+        return effects.T.groupby(self._features, sort=False).sum().T
+
+    def top_reasons(self, data: pd.DataFrame, n_reasons: int) -> list[list[Reason]]:
+        """Return the features with the strongest effect for each customer."""
+        contributions = self.contributions(data)
+        features = contributions.columns
+        reasons = []
+        for position, effects in enumerate(contributions.to_numpy()):
+            strongest = np.argsort(-np.abs(effects), kind="stable")[:n_reasons]
+            customer = data.iloc[position]
+            reasons.append(
+                [
+                    Reason(features[i], customer[features[i]], float(effects[i]))
+                    for i in strongest
+                ]
+            )
+        return reasons
+
+
+def original_features(encoded: pd.Index, original: pd.Index) -> list[str]:
+    """Find the original feature of each encoded column.
+
+    For example, ``Contract_One year`` comes from ``Contract``.
+    """
+    features = []
+    for column in encoded:
+        matches = [
+            name for name in original if column == name or column.startswith(f"{name}_")
+        ]
+        if not matches:
+            raise ValueError(f"No original feature found for column: {column}")
+        features.append(max(matches, key=len))
+    return features

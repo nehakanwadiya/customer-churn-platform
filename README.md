@@ -1,7 +1,7 @@
 # Customer Intelligence & Churn Prediction Platform
 
 An end-to-end machine learning system that predicts customer churn and turns the
-predictions into retention insights. Work in progress: Phase 8 (evaluation).
+predictions into retention insights. Work in progress: Phase 9 (explanations).
 
 ## Datasets
 
@@ -25,6 +25,7 @@ Telco steps in order:
 | `python -m scripts.compare_telco_models` | Compares seven algorithms | [Models](reports/telco_model_comparison.md) |
 | `python -m scripts.tune_telco_models` | Tunes the best models with Optuna | [Tuning](reports/telco_tuning.md) |
 | `python -m scripts.evaluate_telco_models` | Checks probabilities, costs and errors | [Evaluation](reports/telco_evaluation.md) |
+| `python -m scripts.explain_telco_model` | Explains what drives the predictions | [Explanations](reports/telco_explanations.md) |
 
 KKBox is large, so `configs/config.yaml` stores it in `D:/CICPP_data/kkbox`.
 Create that folder with `raw` and `processed` inside it, or change the two paths.
