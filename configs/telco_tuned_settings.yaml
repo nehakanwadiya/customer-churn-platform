@@ -1,0 +1,25 @@
+# Written by scripts/tune_telco_models.py
+Logistic Regression:
+  alpha: 2.61
+  l1_ratio: 0.33
+  solver: saga
+  max_iter: 5000
+CatBoost:
+  iterations: 278
+  learning_rate: 0.0485
+  depth: 2
+  l2_leaf_reg: 16.0
+LightGBM:
+  n_estimators: 453
+  learning_rate: 0.0297
+  num_leaves: 4
+  min_child_samples: 43
+  colsample_bytree: 0.516
+  subsample: 0.576
+  subsample_freq: 1
+  reg_lambda: 0.158
+Random Forest:
+  n_estimators: 200
+  max_depth: 8
+  min_samples_leaf: 10
+  max_features: 0.321

@@ -1,5 +1,7 @@
 """The algorithms compared on the Telco data, each with its preprocessing."""
 
+from typing import Any
+
 from catboost import CatBoostClassifier
 from lightgbm import LGBMClassifier
 from sklearn.base import ClassifierMixin
@@ -25,14 +27,21 @@ MODEL_NAMES = (
 )
 
 
-def build_model(name: str, seed: int, churn_weight: float = 1.0) -> Pipeline:
-    """Return an untrained pipeline with the library's default settings.
+def build_model(
+    name: str,
+    seed: int,
+    churn_weight: float = 1.0,
+    settings: dict[str, Any] | None = None,
+) -> Pipeline:
+    """Return an untrained pipeline.
 
     ``churn_weight`` is how much one churner counts compared with one customer who
-    stayed. 1 means no correction for class imbalance.
+    stayed. 1 means no correction for class imbalance. ``settings`` replaces the
+    library's default settings, for example with tuned ones.
     """
     preprocessor = build_preprocessor(for_linear_model=name == LOGISTIC_REGRESSION)
     classifier = _build_classifier(name, seed, churn_weight)
+    classifier.set_params(**(settings or {}))
     return Pipeline([("preprocessor", preprocessor), ("classifier", classifier)])
 
 
@@ -43,7 +52,9 @@ def _build_classifier(name: str, seed: int, churn_weight: float) -> ClassifierMi
         case "Baseline (no model)":
             return DummyClassifier(strategy="prior")
         case "Logistic Regression":
-            return LogisticRegression(class_weight=weights, max_iter=1000)
+            return LogisticRegression(
+                class_weight=weights, max_iter=1000, random_state=seed
+            )
         case "Decision Tree":
             return DecisionTreeClassifier(class_weight=weights, random_state=seed)
         case "Random Forest":

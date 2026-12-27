@@ -5,21 +5,8 @@ import pandas as pd
 import pytest
 from sklearn.base import clone
 
-from src.data.telco_cleaning import clean_telco
 from src.evaluation.metrics import churn_metrics
 from src.models.telco_models import BASELINE, MODEL_NAMES, build_model
-
-
-@pytest.fixture
-def train(raw) -> pd.DataFrame:
-    """80 customers. The newer half has a monthly contract and mostly churned."""
-    data = pd.concat([raw] * 40, ignore_index=True)
-    data["tenure"] = [str(month) for month in range(1, 81)]
-    data["TotalCharges"] = "100"
-    is_new = data.index < 40
-    data.loc[is_new, "Contract"] = "Month-to-month"
-    data.loc[is_new & (data.index % 8 != 0), "Churn"] = "Yes"
-    return clean_telco(data)
 
 
 @pytest.mark.parametrize("name", MODEL_NAMES)

@@ -12,6 +12,9 @@ paths:
   metrics: reports/metrics
   reports: reports
 
+mlflow:
+  database: mlflow.db
+
 datasets:
   telco:
     raw_dir: data/raw/telco
@@ -20,6 +23,7 @@ datasets:
     expected_rows: 7043
     validation_size: 0.2
     test_size: 0.2
+    tuning_trials: 40
   # KKBox is too large for the project drive, so it is stored on D:.
   # On another machine, use data/raw/kkbox and data/processed/kkbox instead.
   kkbox:

@@ -3,6 +3,8 @@
 import pandas as pd
 import pytest
 
+from src.data.telco_cleaning import clean_telco
+
 CUSTOMER = {
     "customerID": "0001-AAAAA",
     "gender": "Female",
@@ -37,3 +39,15 @@ def raw() -> pd.DataFrame:
         "TotalCharges": " ",
     }
     return pd.DataFrame([CUSTOMER, new_customer])
+
+
+@pytest.fixture
+def train(raw) -> pd.DataFrame:
+    """80 customers. The newer half has a monthly contract and mostly churned."""
+    data = pd.concat([raw] * 40, ignore_index=True)
+    data["tenure"] = [str(month) for month in range(1, 81)]
+    data["TotalCharges"] = "100"
+    is_new = data.index < 40
+    data.loc[is_new, "Contract"] = "Month-to-month"
+    data.loc[is_new & (data.index % 8 != 0), "Churn"] = "Yes"
+    return clean_telco(data)

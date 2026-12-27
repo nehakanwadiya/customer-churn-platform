@@ -17,10 +17,11 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
-from sklearn.model_selection import RepeatedStratifiedKFold, cross_validate
+from sklearn.model_selection import RepeatedStratifiedKFold
 
 from src.data.telco import TARGET_COLUMN
 from src.evaluation.comparison import paired_gain
+from src.evaluation.cross_validation import score_folds
 from src.evaluation.metrics import churn_metrics
 from src.models.telco_models import (
     BASELINE,
@@ -31,18 +32,17 @@ from src.models.telco_models import (
 from src.utils.config import load_config, resolve_path
 from src.utils.logger import setup_logging
 from src.utils.markdown import markdown_table
-from src.utils.plotting import apply_chart_style, draw_score_gaps, save_figure
+from src.utils.plotting import (
+    MUTED_INK,
+    apply_chart_style,
+    draw_score_gaps,
+    save_figure,
+)
 
 logger = logging.getLogger(__name__)
 
 N_SPLITS = 5
 N_REPEATS = 2
-SCORING = {
-    "pr_auc": "average_precision",
-    "roc_auc": "roc_auc",
-    "recall": "recall",
-    "brier": "neg_brier_score",
-}
 
 
 def cross_validate_models(
@@ -54,17 +54,8 @@ def cross_validate_models(
     )
     results = {}
     for name in MODEL_NAMES:
-        scores = cross_validate(
-            build_model(name, seed, churn_weight),
-            train,
-            train[TARGET_COLUMN],
-            cv=folds,
-            scoring=SCORING,
-            return_train_score=True,
-            n_jobs=4,
-            error_score="raise",
-        )
-        results[name] = pd.DataFrame(scores)
+        model = build_model(name, seed, churn_weight)
+        results[name] = score_folds(model, train, train[TARGET_COLUMN], folds)
         logger.info(
             "    %-22s PR-AUC %.3f", name, results[name]["test_pr_auc"].mean()
         )
@@ -104,7 +95,19 @@ def validate_models(
 def plot_overfitting(summary: pd.DataFrame, churn_rate: float, folder: Path) -> None:
     """Show how much better each model does on data it has already seen."""
     fig, ax = plt.subplots(figsize=(9, 4.5))
-    draw_score_gaps(ax, summary["train_pr_auc"], summary["cv_pr_auc"], churn_rate)
+    draw_score_gaps(
+        ax,
+        before=summary["train_pr_auc"],
+        after=summary["cv_pr_auc"],
+        labels=("Training data", "New data"),
+    )
+    ax.axvline(
+        churn_rate,
+        color=MUTED_INK,
+        linewidth=1.5,
+        linestyle=(0, (4, 3)),
+        label=f"No model ({churn_rate:.2f})",
+    )
     ax.set_xlabel("PR-AUC")
     fig.legend(loc="outside lower center", ncols=3)
     save_figure(

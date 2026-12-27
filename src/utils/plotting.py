@@ -117,30 +117,23 @@ def draw_churn_rates(ax: Axes, rates: pd.Series, overall: float) -> None:
 
 
 def draw_score_gaps(
-    ax: Axes, seen: pd.Series, unseen: pd.Series, baseline: float
+    ax: Axes, before: pd.Series, after: pd.Series, labels: tuple[str, str]
 ) -> None:
-    """Draw each model's score on data it has seen and on new data, best at the top."""
-    unseen = unseen.sort_values()
-    seen = seen[unseen.index]
-    ax.hlines(unseen.index, unseen, seen, color=AXIS_COLOR, linewidth=2, zorder=1)
-    ax.scatter(seen, seen.index, s=70, color=AXIS_COLOR, label="Training data")
-    ax.scatter(unseen, unseen.index, s=70, color=STAYED_COLOR, label="New data")
-    for name, score in unseen.items():
+    """Draw two scores per model, joined by a line, with the best ``after`` on top."""
+    after = after.sort_values()
+    before = before[after.index]
+    ax.hlines(after.index, before, after, color=AXIS_COLOR, linewidth=2, zorder=1)
+    ax.scatter(before, before.index, s=70, color=AXIS_COLOR, label=labels[0])
+    ax.scatter(after, after.index, s=70, color=STAYED_COLOR, label=labels[1])
+    for name, score in after.items():
         ax.annotate(
-            f"{score:.2f}",
+            f"{score:.3f}",
             xy=(score, name),
             xytext=(0, 8),
             textcoords="offset points",
             ha="center",
         )
-    ax.axvline(
-        baseline,
-        color=MUTED_INK,
-        linewidth=1.5,
-        linestyle=(0, (4, 3)),
-        label=f"No model ({baseline:.2f})",
-    )
-    ax.margins(y=0.12)
+    ax.margins(y=0.15)
     ax.grid(axis="x")
 
 
