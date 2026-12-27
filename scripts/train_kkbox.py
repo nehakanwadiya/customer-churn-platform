@@ -40,12 +40,7 @@ from src.models.telco_training import current_commit
 from src.utils.config import load_config, resolve_path
 from src.utils.logger import setup_logging
 from src.utils.markdown import markdown_table
-from src.utils.plotting import (
-    apply_chart_style,
-    draw_calibration,
-    draw_importance,
-    save_figure,
-)
+from src.utils.plotting import apply_chart_style, draw_calibration, save_figure
 from src.utils.tracking import log_final_model, start_experiment
 
 logger = logging.getLogger(__name__)
@@ -116,27 +111,13 @@ def benefits_per_1000(
     }
 
 
-def plot_results(
-    calibration: pd.DataFrame, importance: pd.Series, folder: Path
-) -> None:
-    """Draw the calibration and the importance of the features."""
+def plot_calibration(calibration: pd.DataFrame, path: Path) -> None:
+    """Draw how realistic the predicted risks are."""
     fig, ax = plt.subplots(figsize=(6, 6))
     draw_calibration(ax, calibration)
     ax.set(xlabel="Predicted risk", ylabel="Really churned")
     ax.legend(loc="upper left")
-    save_figure(
-        fig,
-        "Predicted and real churn in the test month",
-        folder / "kkbox_calibration.png",
-    )
-    fig, ax = plt.subplots(figsize=(8, 5.5))
-    draw_importance(ax, importance.head(15))
-    ax.set_xlabel("Average effect on the risk, up or down (log-odds)")
-    save_figure(
-        fig,
-        "What the KKBox model pays attention to",
-        folder / "kkbox_feature_importance.png",
-    )
+    save_figure(fig, "Predicted and real churn in the test month", path)
 
 
 def build_report(
@@ -146,7 +127,6 @@ def build_report(
     scores: pd.DataFrame,
     official: dict[str, float],
     benefits: dict[str, float],
-    importance: pd.Series,
     months: KKBoxMonths,
 ) -> str:
     """Write up the final test."""
@@ -249,22 +229,6 @@ def build_report(
             f"compared with {benefits['everyone']:,.0f} for contacting everyone. These "
             "amounts depend on the assumptions about the offer in "
             "`configs/config.yaml`.",
-            "",
-            "## Most important features",
-            "",
-            "![Importance](figures/kkbox_feature_importance.png)",
-            "",
-            *markdown_table(
-                ["Feature", "Average effect", "Why it is there"],
-                [
-                    [f"`{name}`", f"{effect:.2f}", FEATURES[name]]
-                    for name, effect in importance.head(15).items()
-                ],
-            ),
-            "",
-            "The effect is the average SHAP value without its sign, in log-odds. It "
-            "says how much the model uses a feature, not that the feature causes "
-            "churn.",
         ]
     ) + "\n"
 
@@ -281,6 +245,9 @@ def main() -> int:
         training = load_months(files, months.final_training)
         test = load_months(files, [months.test])
         tuning = pd.read_csv(metrics_folder / "kkbox_tuning.csv", index_col="model")
+        # Tuning kept the better settings, so this is the score of the final model
+        same_model = tuning[tuning.index.str.startswith(FINAL_MODEL)]
+        expected = same_model.loc[same_model["pr_auc"].idxmax()]
     except FileNotFoundError as error:
         logger.error("%s. Run scripts.tune_kkbox_models first.", error)
         return 1
@@ -321,8 +288,8 @@ def main() -> int:
 
     logger.info("Explaining the model")
     sample = test.sample(min(EXPLAINED_USERS, len(test)), random_state=seed)
-    effects = predictor.contributions(sample).abs().mean()
-    importance = effects.sort_values(ascending=False)
+    importance = predictor.contributions(sample).abs().mean()
+    importance = importance.sort_values(ascending=False)
     metadata["importance"] = importance.round(4).to_dict()
 
     logger.info("Summarizing the training users for monitoring")
@@ -339,10 +306,9 @@ def main() -> int:
     log_final_model(version, metadata)
 
     apply_chart_style()
-    plot_results(
+    plot_calibration(
         calibration_table(churned, risks, n_groups=20),
-        importance,
-        resolve_path(config["paths"]["figures"]),
+        resolve_path(config["paths"]["figures"]) / "kkbox_calibration.png",
     )
     official = compare_with_official_labels(
         test, risks.to_numpy(), pd.read_parquet(files.parquet("train"))
@@ -351,12 +317,11 @@ def main() -> int:
     report_path.write_text(
         build_report(
             metadata,
-            tuning.loc[f"{FINAL_MODEL}, tuned"],
+            expected,
             test,
             scores,
             official,
             benefits_per_1000(predictor, offer, test, scores["contact"]),
-            importance,
             months,
         ),
         encoding="utf-8",

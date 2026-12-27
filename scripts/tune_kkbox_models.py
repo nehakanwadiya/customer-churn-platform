@@ -7,9 +7,9 @@ scripts.compare_kkbox_models:
 
 Each trial learns from a random part of the training months and is judged on the
 validation month. The best settings are then compared with the starting settings on all
-training rows. The final test month is not used. Writes
+training rows, and the better ones are kept. The final test month is not used. Writes
 configs/kkbox_tuned_settings.yaml and reports/kkbox_tuning.md, and records every trial
-in MLflow. Takes about 25 minutes.
+in MLflow. Takes about 40 minutes.
 """
 
 import logging
@@ -25,7 +25,7 @@ from src.data.kkbox import TARGET_COLUMN, kkbox_files
 from src.data.kkbox_months import KKBoxMonths, kkbox_months, load_months
 from src.evaluation.metrics import churn_metrics, compare_pr_auc
 from src.features.kkbox_features import FEATURES
-from src.models.kkbox_models import TUNED_SETTINGS_PATH, build_model
+from src.models.kkbox_models import FINAL_MODEL, TUNED_SETTINGS_PATH, build_model
 from src.models.kkbox_search_spaces import TUNED_MODELS, suggest_settings
 from src.models.tuning import best_settings, tune_on_later_data
 from src.utils.config import load_config, resolve_path
@@ -74,8 +74,54 @@ def compare_settings(
     return pd.DataFrame.from_dict(scores, orient="index"), predictions
 
 
+def choose_settings(
+    settings: dict[str, dict[str, Any]], scores: pd.DataFrame
+) -> dict[str, dict[str, Any]]:
+    """Keep tuned settings only if they are better on all rows.
+
+    Otherwise the settings are empty, which means the starting settings.
+    """
+    pr_auc = scores["pr_auc"]
+    return {
+        name: tuned if pr_auc[f"{name}, tuned"] > pr_auc[name] else {}
+        for name, tuned in settings.items()
+    }
+
+
+def describe_decision(
+    chosen: dict[str, dict[str, Any]], scores: pd.DataFrame
+) -> list[str]:
+    """Say which settings and which model are used from now on."""
+    lines = []
+    for name, settings in chosen.items():
+        kept, other = "tuned", "starting"
+        if not settings:
+            kept, other = other, kept
+        lines.append(f"- {name}: the {kept} settings are better than the {other} ones.")
+    if not all(chosen.values()):
+        lines += [
+            "",
+            "Settings that are best for a part of the rows are not always best for all "
+            "rows. That is why this last comparison matters.",
+        ]
+    best = scores["pr_auc"].idxmax()
+    names = [FINAL_MODEL, f"{FINAL_MODEL}, tuned"]
+    final = scores.loc[names, "pr_auc"].idxmax()
+    text = f"The final model is **{final}**."
+    if final != best:
+        gap = scores.loc[best, "pr_auc"] - scores.loc[final, "pr_auc"]
+        times = scores.loc[best, "training_seconds"]
+        times /= scores.loc[final, "training_seconds"]
+        text += (
+            f" {best} has a PR-AUC that is {gap:.4f} higher, which makes no practical "
+            f"difference, but its training takes {times:.0f} times as long."
+        )
+    return [*lines, "", text]
+
+
 def build_report(
     settings: dict[str, dict[str, Any]],
+    chosen: dict[str, dict[str, Any]],
     scores: pd.DataFrame,
     ranges: pd.DataFrame,
     months: KKBoxMonths,
@@ -129,17 +175,32 @@ def build_report(
             "settings were chosen on the same month. The final test on "
             f"{months.test:%B %Y} shows what they are really worth.",
             "",
-            "## Best settings",
+            "## Decision",
+            "",
+            *describe_decision(chosen, scores),
+            "",
+            "## Best settings that Optuna found",
             "",
             *markdown_table(
                 ["Model", "Settings"],
                 [
-                    [name, ", ".join(f"{key} {value}" for key, value in chosen.items())]
-                    for name, chosen in settings.items()
+                    [name, ", ".join(f"{key} {value}" for key, value in tuned.items())]
+                    for name, tuned in settings.items()
                 ],
             ),
         ]
     ) + "\n"
+
+
+def save_settings(chosen: dict[str, dict[str, Any]]) -> None:
+    """Write the settings for the final model."""
+    header = (
+        "# Written by scripts/tune_kkbox_models.py. {} means that the starting\n"
+        "# settings in src/models/kkbox_models.py are better than the tuned ones.\n"
+    )
+    TUNED_SETTINGS_PATH.write_text(
+        header + yaml.safe_dump(chosen, sort_keys=False), encoding="utf-8"
+    )
 
 
 def main() -> int:
@@ -170,10 +231,8 @@ def main() -> int:
         validation[TARGET_COLUMN], predictions, scores["pr_auc"].idxmax(), seed
     )
 
-    header = "# Written by scripts/tune_kkbox_models.py\n"
-    TUNED_SETTINGS_PATH.write_text(
-        header + yaml.safe_dump(settings, sort_keys=False), encoding="utf-8"
-    )
+    chosen = choose_settings(settings, scores)
+    save_settings(chosen)
     start_experiment(resolve_path(config["mlflow"]["database"]), "kkbox-tuning")
     for name, study in studies.items():
         metrics = scores.loc[f"{name}, tuned"].add_prefix("validation_").to_dict()
@@ -184,7 +243,7 @@ def main() -> int:
     )
     report_path = resolve_path(config["paths"]["reports"]) / "kkbox_tuning.md"
     report_path.write_text(
-        build_report(settings, scores, ranges, months, trials, len(part)),
+        build_report(settings, chosen, scores, ranges, months, trials, len(part)),
         encoding="utf-8",
     )
     logger.info("Report saved to %s", report_path)

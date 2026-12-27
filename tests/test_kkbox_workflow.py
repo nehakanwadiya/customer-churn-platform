@@ -10,6 +10,7 @@ import yaml
 
 from scripts import (
     compare_kkbox_models,
+    explain_kkbox_model,
     monitor_kkbox,
     predict_kkbox,
     prepare_kkbox,
@@ -21,7 +22,13 @@ from src.data.kkbox_months import kkbox_months, load_months
 from src.models import kkbox_models
 from src.models.kkbox_predictor import load_kkbox_predictor, predictions_path
 
-SCRIPTS = (prepare_kkbox, compare_kkbox_models, tune_kkbox_models, train_kkbox)
+SCRIPTS = (
+    prepare_kkbox,
+    compare_kkbox_models,
+    tune_kkbox_models,
+    train_kkbox,
+    explain_kkbox_model,
+)
 
 
 @pytest.fixture
@@ -71,7 +78,7 @@ def test_from_tables_to_a_saved_model(config, tmp_path):
     assert monitor_kkbox.main(["--month", "2017-02"]) in (0, 2)
 
     names = ("features", "model_comparison", "tuning", "final_model")
-    names += ("monitoring_2017-02", "monitoring_2017-03")
+    names += ("explanations", "monitoring_2017-02", "monitoring_2017-03")
     reports = [Path(tmp_path / f"kkbox_{name}.md").read_text("utf-8") for name in names]
     users = load_months(files, months.all())["user_id"].astype(str)
     assert not any(user in report for report in reports for user in users.unique())
@@ -81,5 +88,6 @@ def test_scripts_explain_what_is_missing(config, caplog):
     assert compare_kkbox_models.main() == 1
     assert "prepare_kkbox" in caplog.text
     assert train_kkbox.main() == 1
+    assert explain_kkbox_model.main() == 1
     assert predict_kkbox.main([]) == 1
     assert monitor_kkbox.main([]) == 1

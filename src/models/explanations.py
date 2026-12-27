@@ -91,6 +91,32 @@ class LightGBMExplainer(Explainer):
         return pd.DataFrame(effects[:, :-1], columns=self._features, index=data.index)
 
 
+def effects_by_value(
+    values: pd.Series, effects: pd.Series, n_groups: int = 6
+) -> pd.Series:
+    """Return the average effect for small to large values of one feature.
+
+    A feature with few different values gets one group for each of them. Otherwise the
+    groups have about the same number of customers.
+    """
+    if values.nunique() <= n_groups:
+        groups = values.map("{:g}".format, na_action="ignore")
+        order = [f"{value:g}" for value in sorted(values.dropna().unique())]
+    else:
+        ranges = pd.qcut(values, n_groups, duplicates="drop", precision=1)
+        lowest = values.min()
+        names = {
+            part: f"{max(part.left, lowest):,.4g} to {part.right:,.4g}"
+            for part in ranges.cat.categories
+        }
+        groups = ranges.map(names).astype(object)
+        order = list(names.values())
+    if values.isna().any():
+        groups = groups.fillna("missing")
+        order.append("missing")
+    return effects.groupby(groups).mean().reindex(order)
+
+
 def _plain(value: Any) -> Any:
     """Turn a NumPy number into a normal one, so that 2 stays 2 and not 2.0."""
     return value.item() if isinstance(value, np.generic) else value

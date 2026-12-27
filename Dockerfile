@@ -1,10 +1,16 @@
-# The prediction service with the trained model inside.
+# The prediction service with the trained models inside.
 # Build from the project root, after scripts.train_telco:
 #     docker build -t cicpp-api .
+# If there is a KKBox model, it is included. It was trained on competition data, so
+# keep such an image to yourself.
 FROM python:3.12.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
+
+# LightGBM needs this library to use several processor cores
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 
 # Installed before the code is copied, so that a code change does not repeat it
 COPY api/requirements.txt api/requirements.txt
@@ -14,7 +20,7 @@ COPY configs/config.yaml configs/config.yaml
 COPY src src
 COPY monitoring monitoring
 COPY api api
-COPY models/telco models/telco
+COPY models models
 
 # The service does not run as root. It only writes to the folder for monitoring.
 RUN useradd --no-create-home app && install -d -o app data/monitoring

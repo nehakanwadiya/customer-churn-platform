@@ -50,7 +50,7 @@ def build_model(
 
 
 def build_tuned_model(name: str, seed: int) -> Pipeline:
-    """Return an untrained pipeline with the settings that tuning found."""
+    """Return an untrained pipeline with the settings that were best after tuning."""
     tuned = yaml.safe_load(TUNED_SETTINGS_PATH.read_text(encoding="utf-8"))
     if name not in tuned:
         raise ValueError(f"No tuned settings for model: {name}")

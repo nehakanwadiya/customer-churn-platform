@@ -52,6 +52,17 @@ The answer:
 | `contact` | Whether the offer is worth it (`expected_benefit` above 0) |
 | `reasons` | The features that move the risk the most, compared with the average customer |
 
+## One KKBox user
+
+`POST /kkbox/predict` takes the raw history of a user: the transactions, the days with
+listening and the member data. The service calculates the features itself, so they cannot
+differ from the training. <http://127.0.0.1:8000/docs> has a complete example.
+
+`as_of` is the day of the prediction. Everything after it is ignored. The membership must
+end within the 31 days after it, because the model has only learned from such users.
+
+Without a KKBox model, these requests return the status 503, and Telco still works.
+
 ## Many customers
 
 `POST /predict/batch` takes up to 1,000 customers at once, which is much faster than
@@ -67,12 +78,15 @@ For a CSV file you do not need the service:
 python -m scripts.predict_telco customers.csv --output predictions.csv
 ```
 
+For all KKBox users of a month, use `python -m scripts.predict_kkbox`.
+
 ## Errors
 
 | Status | Meaning |
 | --- | --- |
 | 422 | A value is missing, not allowed or contradicts another one. The answer names the field, but does not repeat the value |
 | 500 | An unexpected problem. The log of the service has the details |
+| 503 | There is no KKBox model in this service |
 
 ## From Python
 

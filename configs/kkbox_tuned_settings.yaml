@@ -1,0 +1,4 @@
+# Written by scripts/tune_kkbox_models.py. {} means that the starting
+# settings in src/models/kkbox_models.py are better than the tuned ones.
+LightGBM: {}
+CatBoost: {}

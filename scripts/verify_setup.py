@@ -24,7 +24,6 @@ EXPECTED_PYTHON = (3, 12)
 # Packages whose import name differs from their name on PyPI.
 IMPORT_NAMES = {
     "scikit-learn": "sklearn",
-    "imbalanced-learn": "imblearn",
     "PyYAML": "yaml",
 }
 

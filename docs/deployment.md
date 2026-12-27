@@ -1,12 +1,16 @@
 # Deploying the prediction service
 
-The Docker image contains the code, the packages and the trained Telco model. It
-contains no datasets.
+The Docker image contains the code, the packages and the trained models. It contains no
+datasets.
+
+**Keep an image with the KKBox model to yourself.** The model was trained on competition
+data. To build an image that you can share, move `models/kkbox` out of the project first.
+The service then works for Telco only.
 
 ## Build and run
 
-You need Docker Desktop and a trained model (`python -m scripts.train_telco`). Run
-these commands from the project root:
+You need Docker Desktop and a trained Telco model (`python -m scripts.train_telco`). The
+KKBox model is optional. Run these commands from the project root:
 
 ```powershell
 docker build -t cicpp-api:v1 .

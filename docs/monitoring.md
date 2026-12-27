@@ -1,7 +1,8 @@
 # Monitoring and retraining
 
 A model gets worse when customers or the market change. This is how to notice it and
-what to do about it.
+what to do about it. The steps are for Telco. KKBox works month by month, as described in
+[KKBox](kkbox.md).
 
 ```text
 service --> stored predictions --> monitoring report --> OK / Investigate / Retrain

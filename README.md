@@ -42,7 +42,8 @@ python -m scripts.train_telco
 python -m streamlit run dashboard/app.py
 ```
 
-The dashboard shows the customers of the test set, or your own in a CSV file:
+The dashboard shows the Telco customers of the test set, or your own in a CSV file. With
+the KKBox model, it also shows totals for the KKBox users of the newest month.
 
 | Page | What it shows |
 | --- | --- |
@@ -51,7 +52,7 @@ The dashboard shows the customers of the test set, or your own in a CSV file:
 | Customer | The risk of one customer, with the reasons |
 | Model quality | Results on customers who were kept out of the training |
 
-## All steps
+## All steps for Telco
 
 | Command | What it does | Report |
 | --- | --- | --- |
@@ -71,6 +72,29 @@ The dashboard shows the customers of the test set, or your own in a CSV file:
 To look at the recorded experiments, run
 `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 
+## All steps for KKBox
+
+KKBox is large: the ZIP file has 9 GB. So `configs/config.yaml` stores it in
+`D:/CICPP_data/kkbox`. Create that folder with `raw` and `processed` inside it, or change
+the two paths. Then sign in to Kaggle, accept the competition rules, put the ZIP file from
+"Download All" in `raw`, and run:
+
+| Command | What it does | Report |
+| --- | --- | --- |
+| `python -m scripts.import_kkbox` | Unpacks the files and converts them to Parquet | |
+| `python -m scripts.validate_kkbox` | Checks the tables | [Validation](reports/kkbox_data_validation.md) |
+| `python -m scripts.kkbox_eda` | Analyzes who leaves, and checks KKBox's own labels | [Analysis](reports/kkbox_eda.md) |
+| `python -m scripts.prepare_kkbox` | Calculates the features and outcomes of every month | [Features](reports/kkbox_features.md) |
+| `python -m scripts.compare_kkbox_models` | Compares six algorithms on a later month | [Models](reports/kkbox_model_comparison.md) |
+| `python -m scripts.tune_kkbox_models` | Tunes the best two with Optuna | [Tuning](reports/kkbox_tuning.md) |
+| `python -m scripts.train_kkbox` | Tests the final model and saves it | [Final model](reports/kkbox_final_model.md) |
+| `python -m scripts.explain_kkbox_model` | Explains what drives the predictions | [Explanations](reports/kkbox_explanations.md) |
+| `python -m scripts.predict_kkbox` | Scores all users of the newest month | |
+| `python -m scripts.monitor_kkbox` | Compares these users with the training | [Monitoring](reports/kkbox_monitoring_2017-03.md) |
+
+The rules of the competition do not allow passing the data on, so all reports contain
+totals only.
+
 ## Prediction service
 
 ```powershell
@@ -83,10 +107,13 @@ python -m uvicorn api.main:app --port 8000
 | `GET /model` | The model version and its test results |
 | `POST /predict` | Risk, decision and reasons for one customer |
 | `POST /predict/batch` | The same for up to 1,000 customers |
+| `GET /kkbox/model` | The KKBox model version and its test results |
+| `POST /kkbox/predict` | Risk, decision and reasons for one KKBox user |
 
 ## Guides
 
 - [Architecture](docs/architecture.md): how the parts work together, and why
+- [KKBox](docs/kkbox.md): the workflow for the large dataset, month by month
 - [Usage](docs/usage.md): examples for the service and for Python
 - [Deployment](docs/deployment.md): the service in Docker
 - [Monitoring](docs/monitoring.md): checking and retraining the model
@@ -99,7 +126,8 @@ python -m pytest
 
 The tests use made-up customers, so they need no dataset. They cover the single parts, the
 service, the dashboard, and the whole path from raw data to monitoring. To skip the slow
-end-to-end tests, add `--ignore=tests/test_workflow.py`.
+end-to-end tests, add
+`--ignore=tests/test_workflow.py --ignore=tests/test_kkbox_workflow.py`.
 
 ## Datasets
 
@@ -110,19 +138,6 @@ end-to-end tests, add `--ignore=tests/test_workflow.py`.
 
 The two datasets are never combined, and neither is stored in this repository. Download
 them from Kaggle under their own terms.
-
-KKBox is large, so `configs/config.yaml` stores it in `D:/CICPP_data/kkbox`. Create that
-folder with `raw` and `processed` inside it, or change the two paths. Then sign in to
-Kaggle, accept the competition rules, put the ZIP file from "Download All" in `raw`, and
-run:
-
-| Command | What it does |
-| --- | --- |
-| `python -m scripts.import_kkbox` | Unpacks the files and converts them to Parquet |
-| `python -m scripts.validate_kkbox` | Checks the tables and writes a report with totals only |
-| `python -m scripts.kkbox_eda` | Analyzes who leaves, and checks KKBox's own labels |
-| `python -m scripts.prepare_kkbox` | Calculates the features and outcomes of every month |
-| `python -m scripts.compare_kkbox_models` | Compares algorithms on a later month |
 
 ## Structure
 

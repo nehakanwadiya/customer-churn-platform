@@ -2,6 +2,9 @@
 
 How the parts of the project work together, and why they are built this way.
 
+This page describes the Telco workflow and the shared parts. [KKBox](kkbox.md) has its own
+page.
+
 ## From raw data to a decision
 
 ```mermaid
@@ -41,8 +44,8 @@ flowchart LR
 | `api`, `dashboard` | The two ways to use the model | `src`, `monitoring` |
 | `scripts` | One file per workflow step, without reusable code | everything |
 
-In `src` and `monitoring`, only the files with `telco` in the name know the Telco columns.
-The other files are shared and can be reused for another churn dataset.
+Files with `telco` or `kkbox` in the name belong to one dataset. The other files in `src`
+and `monitoring` are shared and can be reused for another churn dataset.
 
 ## Decisions and their reasons
 

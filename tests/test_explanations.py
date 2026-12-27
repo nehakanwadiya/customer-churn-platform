@@ -5,7 +5,11 @@ import pandas as pd
 import pytest
 import shap
 
-from src.models.explanations import LinearExplainer, original_features
+from src.models.explanations import (
+    LinearExplainer,
+    effects_by_value,
+    original_features,
+)
 from src.models.telco_models import FINAL_MODEL, build_tuned_model
 
 
@@ -58,3 +62,20 @@ def test_original_features():
     ]
     with pytest.raises(ValueError, match="No original feature found for column: age"):
         original_features(pd.Index(["age"]), original)
+
+
+def test_effects_by_value_keeps_the_order():
+    values = pd.Series([1.0, 0.0, 1.0, np.nan, 0.0])
+    effects = pd.Series([2.0, -1.0, 4.0, 0.5, -3.0])
+    result = effects_by_value(values, effects)
+    assert result.to_dict() == {"0": -2.0, "1": 3.0, "missing": 0.5}
+    assert list(result.index) == ["0", "1", "missing"]
+
+
+def test_effects_of_many_values_are_grouped():
+    values = pd.Series(range(100), dtype="float32")
+    result = effects_by_value(values, values / 100, n_groups=4)
+    assert len(result) == 4
+    assert result.is_monotonic_increasing
+    assert result.notna().all()
+    assert result.index[0].startswith("0 to")

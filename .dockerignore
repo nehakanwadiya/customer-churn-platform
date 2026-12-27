@@ -3,6 +3,7 @@
 *
 !api
 !configs/config.yaml
+!models/kkbox
 !models/telco
 !monitoring
 !src

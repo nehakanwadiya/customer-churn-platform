@@ -6,6 +6,7 @@ import pytest
 from sklearn.metrics import average_precision_score
 
 from kkbox_data import make_features
+from scripts.tune_kkbox_models import choose_settings, describe_decision
 from src.evaluation.metrics import _weighted_pr_auc, compare_pr_auc
 from src.models.kkbox_models import (
     LOGISTIC_REGRESSION,
@@ -63,3 +64,16 @@ def test_comparison_finds_the_better_model():
     assert (table.loc["copy", ["gain", "gain_low", "gain_high"]] == 0).all()
     assert (table["low"] <= table["pr_auc"]).all()
     assert (table["pr_auc"] <= table["high"]).all()
+
+
+def test_tuned_settings_must_be_better_on_all_rows():
+    names = ["LightGBM", "LightGBM, tuned", "CatBoost", "CatBoost, tuned"]
+    scores = pd.DataFrame({"pr_auc": [0.5, 0.4, 0.5, 0.6]}, index=names)
+    scores["training_seconds"] = [10, 10, 50, 50]
+    settings = {"LightGBM": {"num_leaves": 9}, "CatBoost": {"depth": 4}}
+    chosen = choose_settings(settings, scores)
+    assert chosen == {"LightGBM": {}, "CatBoost": {"depth": 4}}
+    text = "\n".join(describe_decision(chosen, scores))
+    assert "LightGBM: the starting settings are better" in text
+    assert "The final model is **LightGBM**." in text
+    assert "takes 5 times as long" in text
