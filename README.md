@@ -3,11 +3,13 @@
 Predicts which customers are likely to leave, explains why, and shows for whom a retention
 offer pays off. It covers the whole path from raw data to a monitored service.
 
-Status: the workflow for the Telco dataset is complete. The KKBox workflow is in progress.
+It works with two datasets: a small one of a telephone company (Telco), and a large one of
+a music streaming service (KKBox) with 392 million rows of listening data.
 
 ## Results
 
-Logistic regression, tested on 1,409 customers that were kept out of the training:
+**Telco:** logistic regression, tested on 1,409 customers that were kept out of the
+training.
 
 | Measure | Result | For comparison |
 | --- | --- | --- |
@@ -16,8 +18,27 @@ Logistic regression, tested on 1,409 customers that were kept out of the trainin
 | Churners among high-risk customers | 67% | 26.5% of all customers |
 | Net benefit of offers, per 1,000 customers | $37,602 | $19,534 if everyone gets an offer |
 
-The benefit depends on assumptions about the offer, which you can change in
-`configs/config.yaml` or in the dashboard. Details: [final model](reports/telco_final_model.md).
+**KKBox:** LightGBM, trained on October to December 2016 and tested on the 879,537 users
+whose membership ended in February 2017.
+
+| Measure | Result | For comparison |
+| --- | --- | --- |
+| PR-AUC | 0.448 | 0.040 by guessing |
+| ROC-AUC | 0.877 | 0.5 by guessing |
+| Churners among high-risk users | 69% | 4.0% of all users |
+| Churners found in the 5% with the highest risk | 53% | 5% by guessing |
+| Net benefit of offers, per 1,000 users | NT$3,264 | -NT$39,606 if everyone gets an offer |
+
+- The first KKBox model reached only 0.390. The reason was a day with missing payments in
+  the data, which made loyal users look like churners. The preparation now finds such
+  days. As the test month was used three times, 0.448 can be slightly too good.
+- The KKBox model misses many churners with automatic renewal, because most of them cancel
+  only after the day of the prediction. The [KKBox guide](docs/kkbox.md) explains both.
+- The benefits depend on assumptions about the offer, which you can change in
+  `configs/config.yaml` or in the dashboard.
+
+Details: [final Telco model](reports/telco_final_model.md) and
+[final KKBox model](reports/kkbox_final_model.md).
 
 ## Setup (Windows, Python 3.12)
 
@@ -50,7 +71,7 @@ the KKBox model, it also shows totals for the KKBox users of the newest month.
 | Overview | Risk levels, the riskiest groups and what drives the risk |
 | Who to contact | The best customers for a retention offer, as a list to download |
 | Customer | The risk of one customer, with the reasons |
-| Model quality | Results on customers who were kept out of the training |
+| Model quality | Results of the final test |
 
 ## All steps for Telco
 
