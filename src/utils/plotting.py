@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 import seaborn as sns
 from matplotlib.axes import Axes
@@ -135,6 +136,71 @@ def draw_score_gaps(
         )
     ax.margins(y=0.15)
     ax.grid(axis="x")
+
+
+def draw_calibration(ax: Axes, table: pd.DataFrame) -> None:
+    """Draw predicted against real churn. Realistic predictions lie on the line."""
+    ax.plot(
+        [0, 1],
+        [0, 1],
+        color=MUTED_INK,
+        linewidth=1.5,
+        linestyle=(0, (4, 3)),
+        label="Perfect match",
+    )
+    ax.scatter(
+        table["predicted"],
+        table["actual"],
+        s=50,
+        color=STAYED_COLOR,
+        zorder=2,
+        clip_on=False,  # Show the dots near 0% in full
+        label=f"{table['customers'].iloc[0]:,} customers each",
+    )
+    ax.set(xlim=(0, 1), ylim=(0, 1), aspect="equal")
+    ax.xaxis.set_major_formatter(PercentFormatter(xmax=1))
+    ax.yaxis.set_major_formatter(PercentFormatter(xmax=1))
+    ax.grid()
+
+
+def draw_benefit_curve(ax: Axes, benefit: np.ndarray, chosen_share: float) -> None:
+    """Draw the total benefit after contacting more and more customers.
+
+    ``benefit`` holds the running total. A straight line to its last value shows what
+    contacting customers in random order would bring.
+    """
+    benefit = np.concatenate([[0], benefit])
+    share = np.linspace(0, 1, len(benefit))
+    chosen = np.interp(chosen_share, share, benefit)
+    ax.plot(share, benefit, color=STAYED_COLOR, linewidth=2, label="Chosen by model")
+    ax.plot(
+        [0, 1],
+        [0, benefit[-1]],
+        color=MUTED_INK,
+        linewidth=1.5,
+        linestyle=(0, (4, 3)),
+        label="Chosen at random",
+    )
+    ax.scatter([chosen_share], [chosen], s=70, color=STAYED_COLOR, zorder=3)
+    ax.annotate(
+        f"Our rule: contact {chosen_share:.0%}, gain {chosen:,.0f}",
+        xy=(chosen_share, chosen),
+        xytext=(0, 10),
+        textcoords="offset points",
+        ha="center",
+    )
+    ax.annotate(
+        f"Contact everyone: {benefit[-1]:,.0f}",
+        xy=(1, benefit[-1]),
+        xytext=(-4, -40),  # Below the dashed line
+        textcoords="offset points",
+        ha="right",
+    )
+    ax.set_xlim(0, 1)
+    ax.margins(y=0.12)
+    ax.xaxis.set_major_formatter(PercentFormatter(xmax=1))
+    ax.yaxis.set_major_formatter("{x:,.0f}")
+    ax.grid(axis="y")
 
 
 def draw_heatmap(ax: Axes, values: pd.DataFrame, fmt: str, vmax: float) -> None:

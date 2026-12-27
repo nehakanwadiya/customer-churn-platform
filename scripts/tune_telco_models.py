@@ -26,10 +26,14 @@ from src.data.telco import TARGET_COLUMN
 from src.evaluation.comparison import paired_gain
 from src.evaluation.cross_validation import score_folds
 from src.evaluation.metrics import churn_metrics
-from src.models.telco_models import LOGISTIC_REGRESSION, build_model
+from src.models.telco_models import (
+    LOGISTIC_REGRESSION,
+    TUNED_SETTINGS_PATH,
+    build_model,
+)
 from src.models.telco_search_spaces import TUNED_MODELS, suggest_settings
 from src.models.tuning import tune_model
-from src.utils.config import PROJECT_ROOT, load_config, resolve_path
+from src.utils.config import load_config, resolve_path
 from src.utils.logger import setup_logging
 from src.utils.markdown import markdown_table
 from src.utils.plotting import apply_chart_style, draw_score_gaps, save_figure
@@ -37,7 +41,6 @@ from src.utils.tracking import log_study, start_experiment
 
 logger = logging.getLogger(__name__)
 
-SETTINGS_PATH = PROJECT_ROOT / "configs" / "telco_tuned_settings.yaml"
 N_SPLITS = 5
 N_REPEATS = 2
 
@@ -294,7 +297,7 @@ def main() -> int:
         resolve_path(config["paths"]["metrics"]) / "telco_tuning.csv",
         index_label="model",
     )
-    SETTINGS_PATH.write_text(
+    TUNED_SETTINGS_PATH.write_text(
         "# Written by scripts/tune_telco_models.py\n"
         + yaml.safe_dump(settings, sort_keys=False),
         encoding="utf-8",

@@ -1,8 +1,13 @@
 """Cross-validate churn models, shared by both datasets."""
 
+import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator
-from sklearn.model_selection import BaseCrossValidator, cross_validate
+from sklearn.model_selection import (
+    BaseCrossValidator,
+    cross_val_predict,
+    cross_validate,
+)
 
 # Folds trained at the same time. With five folds, none has to wait for another.
 PARALLEL_FOLDS = 5
@@ -36,3 +41,16 @@ def score_folds(
         error_score="raise",
     )
     return pd.DataFrame(scores)
+
+
+def out_of_fold_probabilities(
+    model: BaseEstimator,
+    data: pd.DataFrame,
+    target: pd.Series,
+    folds: BaseCrossValidator,
+) -> np.ndarray:
+    """Return each customer's churn probability from a model that never saw them."""
+    probabilities = cross_val_predict(
+        model, data, target, cv=folds, method="predict_proba", n_jobs=PARALLEL_FOLDS
+    )
+    return probabilities[:, 1]

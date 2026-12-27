@@ -24,6 +24,12 @@ datasets:
     validation_size: 0.2
     test_size: 0.2
     tuning_trials: 40
+    # Assumptions about a retention offer. They are not in the data, so replace them
+    # with real figures when you have them. Money is in US dollars.
+    retention_offer:
+      cost: 50  # For each contacted customer
+      success_rate: 0.3  # Share of churners who stay because of the offer
+      months_kept: 12  # How long a customer who stays keeps paying
   # KKBox is too large for the project drive, so it is stored on D:.
   # On another machine, use data/raw/kkbox and data/processed/kkbox instead.
   kkbox:

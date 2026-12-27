@@ -1,0 +1,16 @@
+segment,value,customers,churners,churn_rate,predicted_rate,contacted,churners_contacted
+Contract,Month-to-month,2326,1002,0.4308,0.4299,0.7051,0.8673
+Contract,One year,865,93,0.1075,0.1067,0.2566,0.5161
+Contract,Two year,1034,26,0.0251,0.0281,0.0039,0.0
+InternetService,DSL,1474,275,0.1866,0.1863,0.2653,0.6109
+InternetService,Fiber optic,1843,780,0.4232,0.4223,0.8003,0.9603
+InternetService,No,908,66,0.0727,0.0753,0.0,0.0
+Tenure,0-6 months,904,473,0.5232,0.5256,0.7024,0.8605
+Tenure,7-12,414,150,0.3623,0.3696,0.5676,0.8333
+Tenure,13-24,629,184,0.2925,0.2888,0.5087,0.8533
+Tenure,25-48,940,186,0.1979,0.1966,0.4064,0.7849
+Tenure,49-72,1338,128,0.0957,0.0947,0.2197,0.6406
+gender,Female,2086,565,0.2709,0.2702,0.4516,0.8195
+gender,Male,2139,556,0.2599,0.2607,0.432,0.8165
+SeniorCitizen,No,3534,839,0.2374,0.2378,0.3894,0.7843
+SeniorCitizen,Yes,691,282,0.4081,0.4063,0.7091,0.9184

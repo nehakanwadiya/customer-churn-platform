@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import yaml
 from catboost import CatBoostClassifier
 from lightgbm import LGBMClassifier
 from sklearn.base import ClassifierMixin
@@ -13,7 +14,9 @@ from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 from src.features.telco_preprocessor import build_preprocessor
+from src.utils.config import PROJECT_ROOT
 
+TUNED_SETTINGS_PATH = PROJECT_ROOT / "configs" / "telco_tuned_settings.yaml"
 BASELINE = "Baseline (no model)"
 LOGISTIC_REGRESSION = "Logistic Regression"
 MODEL_NAMES = (
@@ -43,6 +46,14 @@ def build_model(
     classifier = _build_classifier(name, seed, churn_weight)
     classifier.set_params(**(settings or {}))
     return Pipeline([("preprocessor", preprocessor), ("classifier", classifier)])
+
+
+def build_tuned_model(name: str, seed: int) -> Pipeline:
+    """Return an untrained pipeline with the settings that tuning found."""
+    tuned = yaml.safe_load(TUNED_SETTINGS_PATH.read_text(encoding="utf-8"))
+    if name not in tuned:
+        raise ValueError(f"No tuned settings for model: {name}")
+    return build_model(name, seed, settings=tuned[name])
 
 
 def _build_classifier(name: str, seed: int, churn_weight: float) -> ClassifierMixin:
