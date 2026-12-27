@@ -31,6 +31,9 @@ pydantic==2.14.4
 uvicorn==0.58.0
 httpx==0.29.0            # Only for the API tests
 
+# Dashboard
+streamlit==1.69.0
+
 # Configuration and testing
 PyYAML==6.0.5
 pytest==9.2.0

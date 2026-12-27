@@ -33,5 +33,6 @@ kaggle.json
 
 # Editor and OS
 .vscode/
+.claude/
 .DS_Store
 Thumbs.db

@@ -78,31 +78,49 @@ def benefit_per_1000(
     return float(ours), float(everyone)
 
 
-def risk_level_rows(
+def risk_level_results(
     predictions: list[CustomerPrediction], churned: np.ndarray
-) -> list[list[str]]:
-    """Show how many customers in each risk level really churned."""
+) -> list[dict[str, Any]]:
+    """Return how many customers in each risk level really churned."""
     levels = np.array([prediction.risk_level for prediction in predictions])
     return [
+        {
+            "level": name,
+            "customers": int((levels == name).sum()),
+            "churn_rate": round(float(churned[levels == name].mean()), 4),
+            "share_of_churners": round(
+                float(churned[levels == name].sum() / churned.sum()), 4
+            ),
+        }
+        for name, _ in RISK_LEVELS
+    ]
+
+
+def risk_level_rows(results: list[dict[str, Any]]) -> list[list[str]]:
+    """Format the results of the risk levels for the report."""
+    minimums = dict(RISK_LEVELS)
+    return [
         [
-            f"{name} ({minimum:.0%} or more)" if minimum else name,
-            f"{(levels == name).sum():,}",
-            f"{churned[levels == name].mean():.1%}",
-            f"{churned[levels == name].sum() / churned.sum():.0%}",
+            f"{result['level']} ({minimums[result['level']]:.0%} or more)"
+            if minimums[result["level"]]
+            else result["level"],
+            f"{result['customers']:,}",
+            f"{result['churn_rate']:.1%}",
+            f"{result['share_of_churners']:.0%}",
         ]
-        for name, minimum in RISK_LEVELS
+        for result in results
     ]
 
 
 def build_report(
     metadata: dict[str, Any],
     validation_metrics: dict[str, float],
-    ranges: dict[str, tuple[float, float]],
     predictions: list[CustomerPrediction],
     test: pd.DataFrame,
     offer: RetentionOffer,
 ) -> str:
     """Write up the final test."""
+    ranges = metadata["test_ranges"]
     churned = test[TARGET_COLUMN].to_numpy()
     contacted = np.array([prediction.contact for prediction in predictions])
     (stayed_ok, unneeded), (missed, found) = confusion_matrix(churned, contacted)
@@ -146,7 +164,7 @@ def build_report(
             "",
             *markdown_table(
                 ["Risk level", "Customers", "Really churned", "Share of all churners"],
-                risk_level_rows(predictions, churned),
+                risk_level_rows(metadata["test_risk_levels"]),
             ),
             "",
             "## Decisions",
@@ -221,7 +239,12 @@ def main() -> int:
     metrics = churn_metrics(churned, risks)
 
     metadata = describe_training(trained, data, metrics, seed) | {
-        "raw_data_sha256": file_sha256(raw_path)
+        "raw_data_sha256": file_sha256(raw_path),
+        "test_ranges": {
+            name: [round(limit, 4) for limit in limits]
+            for name, limits in metric_ranges(churned, risks, seed).items()
+        },
+        "test_risk_levels": risk_level_results(predictions, churned),
     }
     reference = build_telco_reference(data, trained.typical_risks)
     version = save_model(
@@ -242,7 +265,6 @@ def main() -> int:
         build_report(
             metadata,
             evaluate_on_validation(train, validation, seed),
-            metric_ranges(churned, risks, seed),
             predictions,
             test,
             offer,

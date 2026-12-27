@@ -1,0 +1,16 @@
+[server]
+# Only this computer can open the dashboard, because it shows customer data
+address = "127.0.0.1"
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme.light]
+primaryColor = "#257de0"
+
+[theme.dark]
+primaryColor = "#257de0"

@@ -2,6 +2,7 @@
 
 import math
 from pathlib import Path
+from typing import IO
 
 import pandas as pd
 
@@ -46,13 +47,25 @@ EXPECTED_COLUMNS = {ID_COLUMN, *NUMERIC_COLUMNS, *CATEGORIES}
 
 
 def load_raw_telco(path: Path) -> pd.DataFrame:
-    """Load the raw CSV with every value kept as text.
+    """Load the raw CSV file."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Telco dataset not found: {path}")
+    return read_raw_telco(path)
+
+
+def read_raw_telco(source: Path | IO[bytes]) -> pd.DataFrame:
+    """Read raw customers with every value kept as text.
 
     Letting pandas guess the types would hide problems before we can check them.
     """
-    if not path.is_file():
-        raise FileNotFoundError(f"Telco dataset not found: {path}")
-    return pd.read_csv(path, dtype=str, keep_default_na=False)
+    return pd.read_csv(source, dtype=str, keep_default_na=False)
+
+
+def load_test_customers(raw_file: Path, test_file: Path) -> pd.DataFrame:
+    """Return the raw rows of the test set, which the model did not learn from."""
+    raw = load_raw_telco(raw_file)
+    test = pd.read_parquet(test_file, columns=[ID_COLUMN])
+    return raw[raw[ID_COLUMN].isin(test[ID_COLUMN])].reset_index(drop=True)
 
 
 def convert_telco_types(raw: pd.DataFrame) -> pd.DataFrame:

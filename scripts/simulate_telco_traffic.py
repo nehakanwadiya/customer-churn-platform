@@ -21,7 +21,7 @@ import pandas as pd
 
 from monitoring.prediction_log import PredictionLog
 from monitoring.telco import telco_log_path
-from src.data.telco import ID_COLUMN, TARGET_COLUMN, load_raw_telco
+from src.data.telco import ID_COLUMN, TARGET_COLUMN, load_test_customers
 from src.models.telco_predictor import load_telco_predictor
 from src.utils.config import load_config, resolve_path
 from src.utils.logger import setup_logging
@@ -60,9 +60,10 @@ def main() -> int:
     setup_logging(config["logging"]["level"])
     telco = config["datasets"]["telco"]
 
-    test = pd.read_parquet(resolve_path(telco["processed_dir"]) / "test.parquet")
-    raw = load_raw_telco(resolve_path(telco["raw_dir"]) / telco["raw_file"])
-    raw = raw[raw[ID_COLUMN].isin(test[ID_COLUMN])].reset_index(drop=True)
+    raw = load_test_customers(
+        resolve_path(telco["raw_dir"]) / telco["raw_file"],
+        resolve_path(telco["processed_dir"]) / "test.parquet",
+    )
     random = np.random.default_rng(config["random_seed"])
     if scenario == "changed":
         customers = change_market(raw, random)

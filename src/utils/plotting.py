@@ -12,9 +12,7 @@ from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 
-# This pair stays distinguishable for color-blind readers.
-STAYED_COLOR = "#257de0"
-CHURNED_COLOR = "#f47230"
+from src.utils.colors import CHURNED_COLOR, STAYED_COLOR
 
 INK = "#191919"
 MUTED_INK = "#666666"

@@ -1,7 +1,7 @@
 # Customer Intelligence & Churn Prediction Platform
 
 An end-to-end machine learning system that predicts customer churn and turns the
-predictions into retention insights. Work in progress: Phase 13 (monitoring).
+predictions into retention insights. Work in progress: Phase 14 (dashboard).
 
 ## Datasets
 
@@ -30,6 +30,20 @@ Telco steps in order:
 | `python -m scripts.predict_telco customers.csv` | Scores a file with customers | |
 | `python -m scripts.monitor_telco` | Checks the model in production | [Example](reports/telco_monitoring_simulated_changed.md) |
 | `python -m scripts.retrain_telco` | Trains a new version and keeps it if it is better | |
+
+To explore the results, open the dashboard. It shows the customers of the test set, or
+your own in a CSV file:
+
+```powershell
+python -m streamlit run dashboard/app.py
+```
+
+| Page | What it shows |
+| --- | --- |
+| Overview | Risk levels, the riskiest groups and what drives the risk |
+| Who to contact | The best customers for a retention offer, as a list to download |
+| Customer | The risk of one customer, with the reasons |
+| Model quality | Results on customers who were kept out of the training |
 
 To start the prediction service, run this and open <http://127.0.0.1:8000/docs>:
 
@@ -73,6 +87,7 @@ so that `src` can be imported. Run the tests with `python -m pytest`.
 | `models/` | Saved model artifacts (not committed) |
 | `reports/` | Generated figures and metrics |
 | `api/` | Prediction service |
+| `dashboard/` | Dashboard for business users |
 | `docs/` | Guides |
 | `monitoring/` | Production monitoring |
 | `tests/` | Automated tests |
