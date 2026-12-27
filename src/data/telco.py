@@ -54,6 +54,18 @@ def load_raw_telco(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, dtype=str, keep_default_na=False)
 
 
+def convert_telco_types(raw: pd.DataFrame) -> pd.DataFrame:
+    """Return a copy with real numbers. Blank values become NaN.
+
+    Anything else that is not a number raises an error, so run validate_telco first.
+    """
+    data = raw.copy()
+    for column in NUMERIC_COLUMNS:
+        text = data[column].str.strip()
+        data[column] = pd.to_numeric(text.where(text != ""))
+    return data
+
+
 def validate_telco(raw: pd.DataFrame, expected_rows: int) -> list[CheckResult]:
     """Run every check on the raw text data and return all of the results."""
     columns = _check_columns(raw)
