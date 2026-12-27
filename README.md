@@ -1,7 +1,7 @@
 # Customer Intelligence & Churn Prediction Platform
 
 An end-to-end machine learning system that predicts customer churn and turns the
-predictions into retention insights. Work in progress: Phase 3 (exploratory analysis).
+predictions into retention insights. Work in progress: Phase 4 (preprocessing).
 
 ## Datasets
 
@@ -13,11 +13,14 @@ predictions into retention insights. Work in progress: Phase 3 (exploratory anal
 The two datasets are never combined, and neither is stored in this repository.
 Download them from Kaggle under their own terms.
 
-Put `WA_Fn-UseC_-Telco-Customer-Churn.csv` directly in `data/raw/telco/`, then run
-`python -m scripts.validate_telco`. It writes
-[reports/telco_data_validation.md](reports/telco_data_validation.md). Then run
-`python -m scripts.telco_eda` for the exploratory analysis, which writes
-[reports/telco_eda.md](reports/telco_eda.md) and its charts.
+Put `WA_Fn-UseC_-Telco-Customer-Churn.csv` directly in `data/raw/telco/`, then run the
+Telco steps in order:
+
+| Command | What it does | Report |
+| --- | --- | --- |
+| `python -m scripts.validate_telco` | Checks the raw data | [Validation](reports/telco_data_validation.md) |
+| `python -m scripts.telco_eda` | Explores churn patterns and draws charts | [Analysis](reports/telco_eda.md) |
+| `python -m scripts.prepare_telco` | Cleans the data and creates the splits | [Preprocessing](reports/telco_preprocessing.md) |
 
 KKBox is large, so `configs/config.yaml` stores it in `D:/CICPP_data/kkbox`.
 Create that folder with `raw` and `processed` inside it, or change the two paths.

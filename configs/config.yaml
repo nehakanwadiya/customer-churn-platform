@@ -18,6 +18,8 @@ datasets:
     processed_dir: data/processed/telco
     raw_file: WA_Fn-UseC_-Telco-Customer-Churn.csv
     expected_rows: 7043
+    validation_size: 0.2
+    test_size: 0.2
   # KKBox is too large for the project drive, so it is stored on D:.
   # On another machine, use data/raw/kkbox and data/processed/kkbox instead.
   kkbox:

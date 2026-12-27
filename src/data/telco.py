@@ -83,6 +83,16 @@ def validate_telco(raw: pd.DataFrame, expected_rows: int) -> list[CheckResult]:
     ]
 
 
+def load_valid_telco(path: Path, expected_rows: int) -> pd.DataFrame:
+    """Load the raw data and raise an error if any check fails."""
+    raw = load_raw_telco(path)
+    failed = [r for r in validate_telco(raw, expected_rows) if not r.passed]
+    if failed:
+        problems = "; ".join(f"{result.name}: {result.detail}" for result in failed)
+        raise ValueError(f"Telco dataset is not valid. {problems}")
+    return raw
+
+
 def _check_columns(raw: pd.DataFrame) -> CheckResult:
     missing = sorted(EXPECTED_COLUMNS - set(raw.columns))
     unexpected = sorted(set(raw.columns) - EXPECTED_COLUMNS)

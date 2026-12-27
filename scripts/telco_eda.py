@@ -19,20 +19,14 @@ from src.data.telco import (
     NUMERIC_COLUMNS,
     TARGET_COLUMN,
     convert_telco_types,
-    load_raw_telco,
-    validate_telco,
+    load_valid_telco,
 )
 from src.utils.config import load_config, resolve_path
 from src.utils.logger import setup_logging
+from src.utils.markdown import markdown_table
 from src.utils.plotting import apply_chart_style
 
 logger = logging.getLogger(__name__)
-
-
-def markdown_table(headers: list[str], rows: list[list[str]]) -> list[str]:
-    """Return the lines of a Markdown table."""
-    lines = [headers, ["---"] * len(headers), *rows]
-    return [f"| {' | '.join(line)} |" for line in lines]
 
 
 def build_report(
@@ -209,11 +203,9 @@ def main() -> int:
     setup_logging(config["logging"]["level"])
 
     telco = config["datasets"]["telco"]
-    raw = load_raw_telco(resolve_path(telco["raw_dir"]) / telco["raw_file"])
-    failed = [r for r in validate_telco(raw, telco["expected_rows"]) if not r.passed]
-    if failed:
-        logger.error("The dataset is not valid. Run scripts.validate_telco first.")
-        return 1
+    raw = load_valid_telco(
+        resolve_path(telco["raw_dir"]) / telco["raw_file"], telco["expected_rows"]
+    )
 
     data = charts.add_groups(convert_telco_types(raw))
     churned = data[TARGET_COLUMN] == "Yes"
