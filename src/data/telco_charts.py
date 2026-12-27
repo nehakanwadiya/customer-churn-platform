@@ -5,7 +5,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from src.data.eda import association_matrix, churn_summary
+from src.data.eda import association_matrix, churn_summary, rate_table
 from src.data.telco import CATEGORIES, INTERNET_ADD_ONS, NUMERIC_COLUMNS, TARGET_COLUMN
 from src.utils.plotting import (
     CHURNED_COLOR,
@@ -36,15 +36,6 @@ def add_groups(data: pd.DataFrame) -> pd.DataFrame:
         ),
         add_ons=(data[list(INTERNET_ADD_ONS)] == "Yes").sum(axis=1),
     )
-
-
-def rate_table(
-    data: pd.DataFrame, churned: pd.Series, row: str, column: str
-) -> pd.DataFrame:
-    """Return churn rates by two columns, leaving out groups that are too small."""
-    summary = churn_summary([data[row], data[column]], churned)
-    large_enough = summary["customers"] >= MIN_GROUP_SIZE
-    return summary["churn_rate"].where(large_enough).unstack()
 
 
 def plot_numeric_distributions(
@@ -139,7 +130,8 @@ def plot_interactions(
     ]
     fig, axes = plt.subplots(2, 2, figsize=(14, 6.5))
     for ax, (row, column, title) in zip(axes.flat, panels, strict=True):
-        draw_heatmap(ax, rate_table(data, churned, row, column), ".0%", vmax=0.65)
+        rates = rate_table(data, churned, row, column, MIN_GROUP_SIZE)
+        draw_heatmap(ax, rates, ".0%", vmax=0.65)
         ax.set(title=title, xlabel="", ylabel="")
     fig.supxlabel(
         f"Each cell is a churn rate. Gray: fewer than {MIN_GROUP_SIZE} customers.",

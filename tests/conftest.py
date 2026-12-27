@@ -1,9 +1,14 @@
-"""Made-up Telco customers shared by the tests, so that no dataset is needed."""
+"""Made-up customers shared by the tests, so that no dataset is needed."""
+
+import copy
 
 import pandas as pd
 import pytest
 
+from kkbox_data import write_kkbox_csv_files
+from src.data.kkbox import TABLES, connect, import_table, kkbox_files
 from src.data.telco_cleaning import clean_telco
+from src.utils.config import load_config
 
 CUSTOMER = {
     "customerID": "0001-AAAAA",
@@ -58,3 +63,28 @@ def raw_customers(raw) -> pd.DataFrame:
 def train(raw_customers) -> pd.DataFrame:
     """The same 80 customers after cleaning."""
     return clean_telco(raw_customers)
+
+
+@pytest.fixture(scope="session")
+def imported_kkbox(tmp_path_factory):
+    """A folder with all KKBox tables. Shared, so no test may change its files."""
+    folder = tmp_path_factory.mktemp("kkbox")
+    write_kkbox_csv_files(folder)
+    config = copy.deepcopy(load_config())
+    kkbox = config["datasets"]["kkbox"]
+    kkbox |= {"raw_dir": str(folder), "processed_dir": str(folder)}
+    kkbox["memory_limit"] = "500MB"
+    files = kkbox_files(config)
+    with connect(files, "500MB") as connection:
+        for table in TABLES:
+            import_table(connection, files, table)
+    return config
+
+
+@pytest.fixture
+def kkbox_config(imported_kkbox, tmp_path):
+    """The config for the made-up KKBox tables, with empty report folders."""
+    config = copy.deepcopy(imported_kkbox)
+    (tmp_path / "figures").mkdir()
+    config["paths"] |= {"reports": str(tmp_path), "figures": str(tmp_path / "figures")}
+    return config

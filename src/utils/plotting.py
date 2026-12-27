@@ -100,10 +100,16 @@ def draw_category_counts(
     ax.xaxis.set_major_formatter("{x:,.0f}")
 
 
-def draw_churn_rates(ax: Axes, rates: pd.Series, overall: float) -> None:
+def draw_churn_rates(
+    ax: Axes, rates: pd.Series, overall: float, decimals: int = 0
+) -> None:
     """Draw one bar per group, with a dashed line at the overall churn rate."""
     bars = ax.barh(rates.index.astype(str), rates, height=0.6, color=CHURNED_COLOR)
-    ax.bar_label(bars, fmt="{:.0%}", padding=4, color=INK)
+    # The white background keeps the dashed line from crossing the numbers
+    background = {"facecolor": "white", "edgecolor": "none", "pad": 1}
+    ax.bar_label(
+        bars, fmt=f"{{:.{decimals}%}}", padding=5, color=INK, bbox=background
+    )
     ax.axvline(
         overall,
         color=MUTED_INK,

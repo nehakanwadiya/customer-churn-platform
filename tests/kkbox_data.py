@@ -1,12 +1,43 @@
-"""Made-up KKBox tables for the tests. None of these users exist."""
+"""Made-up KKBox tables for the tests. None of these users exist.
+
+Every user buys one month after another, and some stop between November 2016 and
+March 2017. A user ID is just a number written as text.
+"""
 
 from pathlib import Path
 
 import duckdb
 
-N_USERS = 200
+N_USERS = 400
 
-# Every table as a query. A user ID is just a number written as text.
+# Month 0 is January 2015, so month 26 is March 2017
+_PURCHASES = """
+    SELECT u, m, 10 + u % 8 AS first_month, 22 + u % 8 AS last_month,
+           CAST(DATE '2015-01-01' + to_months(CAST(m AS INTEGER)) AS DATE)
+               + CAST(u % 28 AS INTEGER) AS day,
+           -- Some users buy a long plan in February or March 2017
+           (m = 25 AND u % 5 = 0) OR (m = 26 AND u % 5 = 1) AS long_plan
+    FROM users, range(0, 27) AS months(m)
+"""
+_TRANSACTIONS = f"""
+    SELECT u AS msno, 38 + u % 4 AS payment_method_id,
+           CASE WHEN long_plan THEN 120 ELSE 30 END AS payment_plan_days,
+           149 AS plan_list_price, 149 AS actual_amount_paid,
+           u % 4 > 0 AS is_auto_renew,
+           strftime(day, '%Y%m%d') AS transaction_date,
+           strftime(day + to_months(CASE WHEN long_plan THEN 4 ELSE 1 END), '%Y%m%d')
+               AS membership_expire_date,
+           u % 10 = 0 AND m = last_month AS is_cancel
+    FROM ({_PURCHASES}) WHERE m BETWEEN first_month AND last_month
+"""
+_LOGS = """
+    SELECT u AS msno, strftime(day, '%Y%m%d') AS date, u % 7 AS num_25, 1 AS num_50,
+           0 AS num_75, 1 AS num_985, u % 30 AS num_100, u % 30 + 2 AS num_unq,
+           240.5 * (u % 30) AS total_secs
+    FROM users, range(DATE '2016-10-01', DATE '2017-04-01', INTERVAL 1 DAY) AS days(day)
+    WHERE u % 9 > 0 AND (u + dayofyear(day)) % (1 + u % 6) = 0
+"""
+
 QUERIES = {
     "train": "SELECT u AS msno, u % 10 = 0 AS is_churn FROM users",
     "train_v2": "SELECT u AS msno, u % 9 = 0 AS is_churn FROM users WHERE u % 5 > 0",
@@ -16,24 +47,11 @@ QUERIES = {
                3 + u % 7 AS registered_via, 20110101 + u % 28 AS registration_init_time
         FROM users WHERE u % 8 > 0
     """,
-    "transactions": """
-        SELECT u AS msno, 41 AS payment_method_id, 30 AS payment_plan_days,
-               149 AS plan_list_price, 149 AS actual_amount_paid,
-               u % 4 > 0 AS is_auto_renew,
-               20160000 + 100 * m + 1 + u % 28 AS transaction_date,
-               20160000 + 100 * (m + 1) + 1 + u % 28 AS membership_expire_date,
-               u % 10 = 0 AND m = 11 AS is_cancel
-        FROM users, range(1, 12) AS months(m)
-    """,
-    "user_logs": """
-        SELECT u AS msno, 20170200 + d AS date, u % 7 AS num_25, 1 AS num_50,
-               0 AS num_75, 1 AS num_985, d AS num_100, d + 2 AS num_unq,
-               240.5 * d AS total_secs
-        FROM users, range(1, 29) AS days(d) WHERE (u + d) % 3 = 0
-    """,
+    "transactions": f"{_TRANSACTIONS} AND m < 26",
+    "transactions_v2": f"{_TRANSACTIONS} AND m = 26",
+    "user_logs": f"{_LOGS} AND day < DATE '2017-03-01'",
+    "user_logs_v2": f"{_LOGS} AND day >= DATE '2017-03-01'",
 }
-QUERIES["transactions_v2"] = QUERIES["transactions"].replace("20160000", "20150000")
-QUERIES["user_logs_v2"] = QUERIES["user_logs"].replace("20170200", "20170300")
 
 
 def write_kkbox_csv_files(folder: Path) -> None:

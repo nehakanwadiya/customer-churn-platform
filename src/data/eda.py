@@ -21,6 +21,14 @@ def churn_summary(
     return summary
 
 
+def rate_table(
+    data: pd.DataFrame, churned: pd.Series, row: str, column: str, min_size: int
+) -> pd.DataFrame:
+    """Return churn rates by two columns, leaving out groups that are too small."""
+    summary = churn_summary([data[row], data[column]], churned)
+    return summary["churn_rate"].where(summary["customers"] >= min_size).unstack()
+
+
 def cramers_v(first: pd.Series, second: pd.Series) -> tuple[float, float]:
     """Measure how strongly two categorical columns are related.
 
