@@ -29,13 +29,19 @@ METRICS = {
 }
 
 
-def show_quality(metadata: dict[str, Any], people: str, note: str) -> None:
-    """Show the test results of a model. ``people`` is "customers" or "users"."""
+def show_quality(
+    metadata: dict[str, Any], people: str, tested_on: str, note: str
+) -> None:
+    """Show the test results of a model.
+
+    ``people`` is "customers" or "users", and ``tested_on`` says where the results come
+    from.
+    """
     st.title("Model quality")
     st.markdown(
-        f"**{metadata['model']}**, trained on {metadata['training_rows']:,} {people} "
-        f"on {pd.Timestamp(metadata['trained_at']):%d %B %Y}. All results come from "
-        f"{people} who were kept out of the training."
+        f"**{metadata['model']}**, trained on {metadata['training_rows']:,} "
+        f"examples on {pd.Timestamp(metadata['trained_at']):%d %B %Y}. All results "
+        f"come from {tested_on}."
     )
 
     levels = metadata.get("test_risk_levels")
@@ -50,7 +56,8 @@ def show_quality(metadata: dict[str, Any], people: str, note: str) -> None:
 
     st.subheader("Test results")
     ranges = metadata.get("test_ranges", {})
-    st.dataframe(
+    # A static table, because it wraps long texts instead of cutting them off
+    st.table(
         pd.DataFrame(
             [
                 {
@@ -58,7 +65,7 @@ def show_quality(metadata: dict[str, Any], people: str, note: str) -> None:
                     "Result": f"{metadata['test_metrics'][name]:.3f}",
                     "95% range": "{:.3f} to {:.3f}".format(*ranges[name])
                     if name in ranges
-                    else "-",
+                    else "",
                     "Meaning": meaning,
                 }
                 for name, (label, meaning) in METRICS.items()

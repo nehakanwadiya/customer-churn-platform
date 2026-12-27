@@ -27,6 +27,7 @@ from src.models.kkbox_predictor import (
     KKBoxPredictor,
     load_kkbox_predictor,
     predictions_path,
+    versions_tested_on,
 )
 from src.models.model_store import ModelStoreError
 from src.models.retention import RetentionOffer
@@ -52,6 +53,7 @@ class KKBoxSelection(NamedTuple):
     users: pd.DataFrame  # Without user IDs
     offer: RetentionOffer
     predictor: KKBoxPredictor
+    other_tests: int  # Other versions that were tested on the same month
 
 
 @st.cache_resource(show_spinner="Loading the model")
@@ -164,7 +166,10 @@ def prepare_kkbox(config: dict[str, Any]) -> None:
     users = load_kkbox_users(str(path), path.stat().st_mtime)
     offer = choose_offer(settings["retention_offer"], "NT$")
     st.sidebar.caption(f"Model {predictor.version}")
-    st.session_state["kkbox"] = KKBoxSelection(month, users, offer, predictor)
+    tested = versions_tested_on(config, predictor.metadata["test_month"])
+    st.session_state["kkbox"] = KKBoxSelection(
+        month, users, offer, predictor, other_tests=len(tested) - 1
+    )
 
 
 def main() -> None:

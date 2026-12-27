@@ -7,6 +7,7 @@ from dashboard.components import (
     current_selection,
     money,
     show_chart,
+    show_numbers,
     show_risk_levels,
 )
 from dashboard.customers import GROUPS, LABELS, find_insights, group_risks
@@ -16,16 +17,14 @@ contacts = table[table["contact"]]
 
 st.title("Customer overview")
 
-numbers = st.columns(4)
-numbers[0].metric("Customers", f"{len(table):,}", border=True)
-average = table["churn_risk"].mean()
-numbers[1].metric("Average churn risk", f"{average:.1%}", border=True)
-numbers[2].metric("Worth an offer", f"{len(contacts):,}", border=True)
-numbers[3].metric(
-    "Expected benefit",
-    money(contacts["expected_benefit"].sum()),
-    help="Revenue kept by these offers, minus their cost",
-    border=True,
+show_numbers(
+    {
+        "Customers": f"{len(table):,}",
+        "Average churn risk": f"{table['churn_risk'].mean():.1%}",
+        "Worth an offer": f"{len(contacts):,}",
+        "Expected benefit": money(contacts["expected_benefit"].sum()),
+    },
+    {"Expected benefit": "Revenue kept by these offers, minus their cost"},
 )
 
 st.subheader("What stands out")

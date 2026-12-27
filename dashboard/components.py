@@ -41,6 +41,18 @@ def money(amount: float, currency: str = "$") -> str:
     return f"{'-' if amount < 0 else ''}{currency}{abs(amount):,.0f}"
 
 
+def show_numbers(
+    numbers: dict[str, str], help_texts: dict[str, str] | None = None
+) -> None:
+    """Show key figures side by side. A narrow screen wraps them, so none is cut off."""
+    help_texts = help_texts or {}
+    row = st.container(horizontal=True)
+    for label, value in numbers.items():
+        row.metric(
+            label, value, help=help_texts.get(label), border=True, width="content"
+        )
+
+
 def show_risk_levels(table: pd.DataFrame, people: str) -> None:
     """Show how many customers are in each risk level and how many may leave."""
     minimums = dict(RISK_LEVELS)

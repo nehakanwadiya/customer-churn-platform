@@ -84,14 +84,16 @@ def benefit_curve(
         mode="markers+text",
         marker={"color": STAYED_COLOR, "size": 11},
         text=[f"{chosen * step:,} contacts: {currency}{total[chosen - 1]:,.0f}"],
-        textposition="bottom center",
+        textposition="top center",
+        cliponaxis=False,
         hoverinfo="skip",
     )
     figure.update_layout(
-        height=300,
+        height=320,
         showlegend=False,
         hovermode="x",
-        margin={"l": 0, "r": 10, "t": 10, "b": 0},
+        # Room for the label above the highest point
+        margin={"l": 0, "r": 10, "t": 30, "b": 0},
     )
     figure.update_xaxes(title="Contacted customers, best first", showgrid=False)
     figure.update_yaxes(

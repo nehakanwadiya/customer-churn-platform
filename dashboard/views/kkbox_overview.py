@@ -4,7 +4,12 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.charts import benefit_curve, importance_bars, risk_bars
-from dashboard.components import money, show_chart, show_risk_levels
+from dashboard.components import (
+    money,
+    show_chart,
+    show_numbers,
+    show_risk_levels,
+)
 from dashboard.kkbox import (
     GROUPS,
     add_decisions,
@@ -23,16 +28,17 @@ st.markdown(
     "competition do not allow showing single users, so there are only totals here."
 )
 
-numbers = st.columns(4)
-numbers[0].metric("Users", f"{len(table):,}", border=True)
-average = table["churn_risk"].mean()
-numbers[1].metric("Average churn risk", f"{average:.1%}", border=True)
-numbers[2].metric("Worth an offer", f"{len(contacts):,}", border=True)
-numbers[3].metric(
-    "Expected benefit",
-    money(contacts["expected_benefit"].sum(), "NT$"),
-    help="Revenue kept by these offers, minus their cost, in New Taiwan dollars",
-    border=True,
+show_numbers(
+    {
+        "Users": f"{len(table):,}",
+        "Average churn risk": f"{table['churn_risk'].mean():.1%}",
+        "Worth an offer": f"{len(contacts):,}",
+        "Expected benefit": money(contacts["expected_benefit"].sum(), "NT$"),
+    },
+    {
+        "Expected benefit": "Revenue kept by these offers, minus their cost, in New "
+        "Taiwan dollars"
+    },
 )
 
 st.subheader("What stands out")

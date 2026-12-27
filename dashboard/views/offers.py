@@ -3,7 +3,13 @@
 import streamlit as st
 
 from dashboard.charts import benefit_curve
-from dashboard.components import current_selection, money, show_chart, show_customer
+from dashboard.components import (
+    current_selection,
+    money,
+    show_chart,
+    show_customer,
+    show_numbers,
+)
 from dashboard.customers import LABELS, main_reasons
 from src.models.risk_levels import RISK_LEVELS
 from src.utils.colors import CHURNED_COLOR
@@ -56,13 +62,12 @@ if worthwhile > 1:
     )
 contacts = table.head(limit)
 
-numbers = st.columns(3)
-numbers[0].metric("Customers to contact", f"{limit:,}", border=True)
-numbers[1].metric(
-    "Of these, expected to leave", f"{contacts['churn_risk'].sum():,.0f}", border=True
-)
-numbers[2].metric(
-    "Expected benefit", money(contacts["expected_benefit"].sum()), border=True
+show_numbers(
+    {
+        "Customers to contact": f"{limit:,}",
+        "Of these, expected to leave": f"{contacts['churn_risk'].sum():,.0f}",
+        "Expected benefit": money(contacts["expected_benefit"].sum()),
+    }
 )
 
 shown = contacts.assign(reason=main_reasons(selection.scored))[list(COLUMNS)]

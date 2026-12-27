@@ -17,7 +17,7 @@ from src.data.kkbox import KKBoxFiles
 from src.features.kkbox_features import FEATURES
 from src.features.kkbox_history import UserHistory, features_from_history
 from src.models.explanations import LightGBMExplainer, Reason
-from src.models.model_store import load_model
+from src.models.model_store import list_versions, load_model, read_metadata
 from src.models.retention import RetentionOffer
 from src.models.risk_levels import RISK_LEVELS
 from src.utils.config import resolve_path
@@ -108,6 +108,16 @@ class KKBoxPredictor:
 def kkbox_model_folder(config: dict[str, Any]) -> Path:
     """Return the folder with all saved versions of the KKBox model."""
     return resolve_path(config["paths"]["models"]) / "kkbox"
+
+
+def versions_tested_on(config: dict[str, Any], month: str) -> list[dict[str, Any]]:
+    """Describe all saved versions that were tested on a month such as 2017-02.
+
+    With every further look at a test month, its results can become slightly too good.
+    """
+    folder = kkbox_model_folder(config)
+    versions = [read_metadata(folder, version) for version in list_versions(folder)]
+    return [version for version in versions if version["test_month"] == month]
 
 
 def predictions_path(files: KKBoxFiles, month: date, version: str) -> Path:

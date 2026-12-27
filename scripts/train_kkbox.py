@@ -32,8 +32,9 @@ from src.models.kkbox_predictor import (
     KKBoxPredictor,
     kkbox_model_folder,
     load_kkbox_predictor,
+    versions_tested_on,
 )
-from src.models.model_store import list_versions, read_metadata, save_model
+from src.models.model_store import save_model
 from src.models.retention import RetentionOffer
 from src.models.risk_levels import RISK_LEVELS
 from src.models.telco_training import current_commit
@@ -331,8 +332,7 @@ def main() -> int:
     logger.info("Summarizing the training users for monitoring")
     reference = build_kkbox_reference(training, predictor.score(training)["churn_risk"])
     folder = kkbox_model_folder(config)
-    earlier = [read_metadata(folder, version) for version in list_versions(folder)]
-    earlier = [old for old in earlier if old["test_month"] == metadata["test_month"]]
+    earlier = versions_tested_on(config, metadata["test_month"])
     version = save_model(folder, {"model": model, "reference": reference}, metadata)
     # The saved file must give the same predictions as the model in memory
     reloaded = load_kkbox_predictor(config, version)

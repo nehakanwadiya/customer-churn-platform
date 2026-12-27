@@ -1,6 +1,7 @@
 """Tests for the KKBox pages of the dashboard."""
 
 import copy
+import shutil
 from datetime import date
 
 import numpy as np
@@ -21,7 +22,7 @@ from kkbox_data import make_features
 from src.data.kkbox import kkbox_files
 from src.models.kkbox_models import FINAL_MODEL, build_model
 from src.models.kkbox_predictor import predictions_path
-from src.models.model_store import save_model
+from src.models.model_store import METADATA_FILE, save_model
 from src.models.retention import RetentionOffer
 from src.utils.config import PROJECT_ROOT, load_config
 
@@ -132,6 +133,15 @@ def test_model_page_names_the_test_month(app):
     app.switch_page("views/kkbox_model.py").run()
     assert not app.exception
     assert any("2017-02" in text.value for text in app.markdown)
+    assert not any("Other versions" in text.value for text in app.markdown)
+
+
+def test_model_page_admits_earlier_tests(app, tmp_path):
+    models = tmp_path / "models" / "kkbox"
+    (models / "v0").mkdir()
+    shutil.copy(models / "v1" / METADATA_FILE, models / "v0")
+    app.switch_page("views/kkbox_model.py").run()
+    assert any("on this month: 1." in text.value for text in app.markdown)
 
 
 def test_missing_predictions_are_explained(app, tmp_path):

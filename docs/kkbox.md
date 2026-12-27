@@ -103,6 +103,14 @@ back, set `model_version` to the old one.
 
 ## Limits
 
+- The model finds only some of the churners with automatic renewal. In January 2017, 78%
+  of them cancelled after the day of the prediction, and until then they looked like loyal
+  users. Two one-off tests on January looked for a way around this:
+  - 19 more signals, such as price changes, the time since the last cancellation and finer
+    listening trends, raised the PR-AUC only from 0.573 to 0.576. So they were left out.
+  - A second calculation in the middle of the month raised it from 0.464 to 0.495 for the
+    users who were still members then. The prediction service can do this for any day,
+    with `as_of`. But most users who cancel lose their membership on the same day.
 - The dataset ends in March 2017. The results show how well the model works one or two
   months after training, not years later.
 - The first months of 2015 have no history before them, so the time as a member is too
