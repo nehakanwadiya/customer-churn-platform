@@ -34,7 +34,7 @@ Without this gap, the model would use outcomes that nobody knew at that time.
 | September to November 2016 | Choose the model: learn |
 | January 2017 | Choose the model: judge |
 | October to December 2016 | Final model: learn |
-| February 2017 | Final model: test, used once |
+| February 2017 | Final model: test |
 | March 2017 | New users, as in production. Their outcome is not fully known |
 
 The months are set in `configs/config.yaml`. The code refuses a combination without the
@@ -48,11 +48,38 @@ gap.
 | Own labels instead of KKBox's | KKBox marks many users as churned who bought again within 30 days ([Analysis](../reports/kkbox_eda.md)) |
 | One query for all features | Training, monthly predictions and the service cannot calculate them differently |
 | Users without member data look like users with empty fields | The missing row itself reveals the outcome. It was probably removed later |
+| Outcomes after a day with missing payments count as unknown | A missing payment makes loyal users look like churners. The preparation finds such days by itself ([Features](../reports/kkbox_features.md)) |
 | PR-AUC as the main measure | Only about 4% of the users churn |
 | LightGBM as the final model | Practically as good as CatBoost, but trained five times faster ([Comparison](../reports/kkbox_model_comparison.md)) |
-| Starting settings instead of the tuned ones | They are better on all rows. Tuning only confirmed them ([Tuning](../reports/kkbox_tuning.md)) |
+| Starting settings instead of the tuned ones | They give better results on all rows ([Tuning](../reports/kkbox_tuning.md)) |
 | Tuning on a part of the rows | All rows would take well over an hour longer. The best settings are checked on all rows, and the final model learns from all rows |
 | Totals only in reports and in the dashboard | The rules of the competition do not allow passing the data on |
+
+## Why the model was trained three times
+
+The first final model reached a PR-AUC of only 0.390 on February 2017, although the same
+kind of model had 0.576 on January. The search for the reason showed two things:
+
+- **February is harder.** It has fewer obvious cases, such as users on a free trial or
+  days with a mass of endings. Even a model that learns from one half of February reaches
+  only 0.457 on the other half.
+- **The training data had an error.** On 5 December 2016, about 15,000 automatic payments
+  of one payment method are missing. The users who were due that day look like churners,
+  but 98% of them paid again exactly 31 days later. They were more than a fifth of all
+  churners in December, and the model learned this false pattern.
+
+The preparation now looks for such days, and models do not learn from the users who were
+due. The test month itself did not change.
+
+| Version | Left out of the training | PR-AUC, February |
+| --- | --- | --- |
+| v1 | Nobody | 0.390 |
+| v2 | 19,216 users whose membership ended that day | 0.404 |
+| v3 | Also 1,679 users who pay one day before the end | 0.448 |
+
+The results of v2 and v3 are not a completely fresh test, because the first result led to
+the search. But the reason for each change is in the payments of the training months. The
+second group was found with January, not with February.
 
 ## Every month in production
 
@@ -61,6 +88,14 @@ gap.
 2. `python -m scripts.monitor_kkbox` compares these users with the training months.
 3. When the outcomes of an earlier month are known, `python -m scripts.monitor_kkbox
    --month 2017-02` compares them with the predictions.
+
+For February and March 2017, the report says "Investigate". Three changes cause this, and
+all of them come from the calendar or the dataset, not from the behavior of the users:
+
+- `member_days` and `transactions` grow every month, because the dataset starts in 2015.
+- `days_left` cannot be above 28 in February.
+
+The results on February are as good as expected, so there is no reason to retrain.
 
 If the report asks for retraining, move the months in `configs/config.yaml` forward, then
 run `scripts.prepare_kkbox` and `scripts.train_kkbox`. This saves a new version. To go
