@@ -51,6 +51,12 @@ python -m scripts.verify_setup
 
 Run every command from the project root, with the virtual environment active.
 
+- If `py` does not find Python 3.12, install it from [python.org](https://www.python.org/).
+  If you use [uv](https://docs.astral.sh/uv/), replace the first command with
+  `uv venv --python 3.12 --seed .venv`.
+- If PowerShell does not allow the second command, skip it and write
+  `.\.venv\Scripts\python.exe` instead of `python` in every command.
+
 ## Quick start
 
 Download the [IBM Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)
