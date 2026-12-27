@@ -1,0 +1,4 @@
+# What the dashboard needs in addition to api/requirements.txt.
+# The versions must match requirements.txt. A test checks this.
+plotly==7.3.0
+streamlit==1.69.0

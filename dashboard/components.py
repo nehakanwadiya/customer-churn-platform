@@ -67,7 +67,7 @@ def show_risk_levels(table: pd.DataFrame, people: str) -> None:
             {
                 people: [f"{count:,.0f}" for count in levels["customers"]],
                 "Share": [f"{n / len(table):.0%}" for n in levels["customers"]],
-                "Expected to leave": [f"{count:,.0f}" for count in leaving],
+                "Would leave": [f"{count:,.0f}" for count in leaving],
             },
             index=pd.Index(names, name="Churn risk"),
         )

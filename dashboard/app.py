@@ -6,12 +6,16 @@ scripts.train_telco:
     python -m streamlit run dashboard/app.py
 
 The Telco pages show the customers of the test set, or those in an uploaded CSV file.
+Without the dataset they show made-up customers. Online they show nothing else, and
+there is no upload, so that nobody sends real customer data to a public page.
+
 The KKBox pages show totals for the users of the newest month, and need
 scripts.predict_kkbox.
 """
 
 import io
 from datetime import date
+from pathlib import Path
 from typing import Any, NamedTuple
 
 import pandas as pd
@@ -23,6 +27,7 @@ from dashboard.customers import ScoredCustomers, add_decisions, score_customers
 from src.data.kkbox import kkbox_files
 from src.data.kkbox_months import kkbox_months
 from src.data.telco import load_test_customers, read_raw_telco
+from src.data.telco_sample import make_sample_customers
 from src.models.kkbox_predictor import (
     KKBoxPredictor,
     load_kkbox_predictor,
@@ -32,7 +37,7 @@ from src.models.kkbox_predictor import (
 from src.models.model_store import ModelStoreError
 from src.models.retention import RetentionOffer
 from src.models.telco_predictor import TelcoPredictor, load_telco_predictor
-from src.utils.config import load_config, resolve_path
+from src.utils.config import is_online, load_config, resolve_path
 
 TELCO_PAGES = [
     st.Page("views/overview.py", title="Overview", icon=":material/insights:"),
@@ -64,18 +69,25 @@ def load_predictor(version: str) -> TelcoPredictor:
 # Only a few files are remembered, because they contain customer data
 @st.cache_data(show_spinner="Scoring customers", max_entries=3)
 def score(
-    _predictor: TelcoPredictor, version: str, file: bytes | None
+    _predictor: TelcoPredictor, version: str, file: bytes | None, made_up: bool
 ) -> ScoredCustomers:
-    """Score the uploaded file, or the test customers if there is none."""
-    if file is None:
-        telco = load_config()["datasets"]["telco"]
-        raw = load_test_customers(
-            resolve_path(telco["raw_dir"]) / telco["raw_file"],
-            resolve_path(telco["processed_dir"]) / "test.parquet",
-        )
-    else:
+    """Score the uploaded file. Without one, score the made-up or the test customers."""
+    if file is not None:
         raw = read_raw_telco(io.BytesIO(file))
+    elif made_up:
+        raw = make_sample_customers()
+    else:
+        raw = load_test_customers(*test_set_files())
     return score_customers(_predictor, raw)
+
+
+def test_set_files() -> tuple[Path, Path]:
+    """Return the dataset and the file that says which of its customers are the test."""
+    telco = load_config()["datasets"]["telco"]
+    return (
+        resolve_path(telco["raw_dir"]) / telco["raw_file"],
+        resolve_path(telco["processed_dir"]) / "test.parquet",
+    )
 
 
 @st.cache_resource(show_spinner="Loading the model")
@@ -113,22 +125,31 @@ def choose_offer(defaults: dict[str, Any], currency: str = "$") -> RetentionOffe
 
 
 def choose_customers(predictor: TelcoPredictor) -> ScoredCustomers:
-    """Return the customers of an uploaded file, or the test customers."""
-    file = st.sidebar.file_uploader(
-        "Your customers (CSV)",
-        type="csv",
-        help="The same columns as the Telco dataset. The file stays on this computer.",
-    )
+    """Return the customers of an uploaded file, the test set or a made-up sample."""
+    file = None
+    if not is_online():
+        file = st.sidebar.file_uploader(
+            "Your customers (CSV)",
+            type="csv",
+            help="The same columns as the Telco dataset. The file stays on this "
+            "computer.",
+        )
+    made_up = is_online() or not all(path.is_file() for path in test_set_files())
     try:
-        scored = score(predictor, predictor.version, file.getvalue() if file else None)
-    except FileNotFoundError:
-        st.info("The Telco dataset is not on this computer. Upload a CSV file instead.")
-        st.stop()
+        content = file.getvalue() if file else None
+        scored = score(predictor, predictor.version, content, made_up)
     except ValueError as error:
         st.error(f"This file cannot be used. {error}")
         st.stop()
-    source = file.name if file else "the test set, which the model did not learn from"
-    st.sidebar.caption(f"{len(scored.table):,} customers from {source}.")
+    count = f"{len(scored.table):,}"
+    if file:
+        st.sidebar.caption(f"{count} customers from {file.name}.")
+    elif made_up:
+        st.info(f"These {count} customers are made up. The model is the real one.")
+    else:
+        st.sidebar.caption(
+            f"{count} customers from the test set, which the model did not learn from."
+        )
     return scored
 
 
@@ -174,7 +195,10 @@ def prepare_kkbox(config: dict[str, Any]) -> None:
 
 def main() -> None:
     st.set_page_config("Customer Intelligence", ":material/insights:", layout="wide")
-    page = st.navigation({"Telco": TELCO_PAGES, "KKBox": KKBOX_PAGES})
+    pages = {"Telco": TELCO_PAGES}
+    if not is_online():  # The rules of the KKBox data do not allow passing it on
+        pages["KKBox"] = KKBOX_PAGES
+    page = st.navigation(pages)
     config = load_config()
     if page in KKBOX_PAGES:
         prepare_kkbox(config)

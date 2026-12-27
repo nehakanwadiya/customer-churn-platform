@@ -8,6 +8,13 @@ python -m uvicorn api.main:app --port 8000
 
 <http://127.0.0.1:8000/docs> shows every field and lets you try out requests.
 
+On your own computer, the service needs no key. The online version does. Then add this to
+every request, with the key in the variable `CICPP_API_KEY`:
+
+```powershell
+-Headers @{ "X-API-Key" = $env:CICPP_API_KEY }
+```
+
 ## One customer
 
 From PowerShell:

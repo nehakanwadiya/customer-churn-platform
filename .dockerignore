@@ -1,8 +1,10 @@
-# Leave everything out except what the service needs.
-# This keeps the datasets, the reports and .venv out of the image.
+# Leave everything out except what the images need.
+# This keeps the datasets, the reports and .venv out of them.
 *
+!.streamlit/config.toml
 !api
 !configs/config.yaml
+!dashboard
 !models/kkbox
 !models/telco
 !monitoring

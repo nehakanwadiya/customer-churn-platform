@@ -1,5 +1,6 @@
 """Load project settings from configs/config.yaml."""
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,11 @@ def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
         raise ValueError(f"Missing config sections in {path}: {missing}")
 
     return config
+
+
+def is_online() -> bool:
+    """Tell whether this runs on a public server. The online images set the variable."""
+    return os.environ.get("CICPP_ONLINE") == "1"
 
 
 def resolve_path(path: str) -> Path:

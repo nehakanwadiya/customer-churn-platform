@@ -185,10 +185,24 @@ def test_missing_model_is_explained(app, tmp_path):
     assert "scripts.train_telco" in app.error[0].value
 
 
-def test_missing_dataset_asks_for_a_file(app, tmp_path):
+def test_without_the_dataset_the_customers_are_made_up(app, tmp_path):
     (tmp_path / "raw.csv").unlink()
     app.run()
-    assert "Upload a CSV file" in app.info[0].value
+    assert "made up" in app.info[0].value
+    assert metrics_of(app)["Customers"] == "500"
+    assert app.sidebar.file_uploader
+
+
+def test_online_there_is_no_real_customer_and_no_upload(app, monkeypatch):
+    monkeypatch.setenv("CICPP_ONLINE", "1")
+    app.run()
+    assert not app.sidebar.file_uploader
+    for view in VIEWS:
+        app.switch_page(f"views/{view}.py").run()
+        assert not app.exception, view
+        assert "made up" in app.info[0].value
+    app.switch_page("views/offers.py").run()
+    assert app.dataframe[0].value["Customer"].str.startswith("DEMO-").all()
 
 
 @pytest.mark.parametrize(

@@ -7,8 +7,8 @@ scripts.train_telco:
 
     python -m uvicorn api.main:app --port 8000
 
-Then open http://127.0.0.1:8000/docs to try it out. The service has no login, so do
-not make it reachable from the internet without one in front of it.
+Then open http://127.0.0.1:8000/docs to try it out. Before others can reach the service,
+protect it with a key, see api/access.py.
 """
 
 import logging
@@ -19,11 +19,20 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 import pandas as pd
-from fastapi import BackgroundTasks, Body, Depends, FastAPI, Request, Response
+from fastapi import (
+    BackgroundTasks,
+    Body,
+    Depends,
+    FastAPI,
+    Request,
+    Response,
+    Security,
+)
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from api import kkbox
+from api.access import key_header, load_access_key, may_enter
 from api.schemas import (
     BatchResponse,
     Customer,
@@ -55,6 +64,7 @@ async def load_models_at_start(app: FastAPI) -> AsyncIterator[None]:
     """Load the models once. Without a Telco model, the service does not start."""
     config = load_config()
     setup_logging(config["logging"]["level"])
+    app.state.access_key = load_access_key()
     version = config["datasets"]["telco"]["model_version"]
     app.state.predictor = load_telco_predictor(config, version)
     app.state.log = PredictionLog(telco_log_path(config))
@@ -69,6 +79,7 @@ app = FastAPI(
     "and users of KKBox.",
     version="1.1.0",
     lifespan=load_models_at_start,
+    dependencies=[Security(key_header)],
 )
 app.include_router(kkbox.router)
 
@@ -109,6 +120,20 @@ class CustomerScorer:
 
 
 Scorer = Annotated[CustomerScorer, Depends()]
+
+
+# Checks every path, so that a new one cannot be forgotten, and before the body is read
+@app.middleware("http")
+async def check_access(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Refuse requests without the right key, if the service has one."""
+    given = request.headers.get(key_header.model.name)
+    # Not request.url, because the caller can influence it with the Host header
+    path = request.scope["path"]
+    if may_enter(path, given, request.app.state.access_key):
+        return await call_next(request)
+    return JSONResponse({"detail": "Wrong or missing X-API-Key"}, status_code=401)
 
 
 @app.middleware("http")

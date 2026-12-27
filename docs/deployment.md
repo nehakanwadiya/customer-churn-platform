@@ -1,19 +1,25 @@
-# Deploying the prediction service
+# Deploying the project with Docker
 
-The Docker image contains the code, the packages and the trained models. It contains no
+The images contain the code, the packages and the trained models. They contain no
 datasets.
 
-**Keep an image with the KKBox model to yourself.** The model was trained on competition
-data. To build an image that you can share, move `models/kkbox` out of the project first.
-The service then works for Telco only.
+| Image | Option for `docker build` | Contents | Key needed |
+| --- | --- | --- | --- |
+| Service, online | none | Telco model | yes |
+| Dashboard, online | `--target dashboard-online` | Telco model, made-up customers | no |
+| Service, your computer | `--target api-local` | Telco and KKBox models | no |
 
-## Build and run
+**Keep the last one to yourself.** The KKBox model was trained on competition data. That
+is why it is only included if you ask for it.
+
+## On your computer
 
 You need Docker Desktop and a trained Telco model (`python -m scripts.train_telco`). The
-KKBox model is optional. Run these commands from the project root:
+KKBox model is optional. Run all commands from the project root, with the virtual
+environment active:
 
 ```powershell
-docker build -t cicpp-api:v1 .
+docker build -t cicpp-api:v1 --target api-local .
 ```
 
 ```powershell
@@ -37,19 +43,99 @@ docker rm -f cicpp-api
 ## Release a new model
 
 1. Train it: `python -m scripts.train_telco`. This saves a new version, such as `v2`.
-2. Build the image with that version as its tag: `docker build -t cicpp-api:v2 .`
+2. Build the image again as above, with that version as its tag, such as `cicpp-api:v2`.
 3. Replace the running container with one from the new image.
 
 If something is wrong with the new model, start the old image again. It still contains
 the old model and the old code.
 
-## Put it on a server
+## On a public server
 
-The image runs on any platform for Docker containers. Before other people can reach it:
+The online images need only what is inside them. **No dataset is uploaded.** They run on
+any platform for Docker images. The dashboard shows made-up customers and has no upload,
+so that nobody sends real customer data to a public page.
 
-- **Add a login.** The service has none. Put it behind an API gateway or a reverse proxy
-  that checks who is calling and uses HTTPS.
-- **Use a private image registry**, unless you want to share the model with everyone.
-- **Check `/health`** from the platform, so that it restarts the service when needed.
-- **Start more containers for more traffic.** One container handles about 15 single
-  predictions per second, or more than 1,000 customers per second in batches.
+### 1. Build and try them
+
+Create a key for the service. This command does not show it:
+
+```powershell
+$env:CICPP_API_KEY = python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+```powershell
+docker build -t cicpp-api:online .
+```
+
+```powershell
+docker build -t cicpp-dashboard:online --target dashboard-online .
+```
+
+```powershell
+docker run -d --name cicpp-api-online -e CICPP_API_KEY -p 127.0.0.1:8010:8000 cicpp-api:online
+```
+
+```powershell
+docker run -d --name cicpp-dashboard-online -p 127.0.0.1:8511:8501 cicpp-dashboard:online
+```
+
+Open <http://127.0.0.1:8511> for the dashboard. This asks the service for its model:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8010/model -Headers @{ "X-API-Key" = $env:CICPP_API_KEY }
+```
+
+Without the key, the answer is error 401. Without the variable, the service does not
+start. Remove both containers with
+`docker rm -f cicpp-api-online cicpp-dashboard-online`.
+
+### 2. Put them online
+
+1. Create an account at a registry for images, such as Docker Hub, and a **private**
+   repository in it. Sign in with `docker login`.
+2. Upload an image, with your own names:
+
+   ```powershell
+   docker tag cicpp-dashboard:online <account>/<repository>:dashboard-v1
+   ```
+
+   ```powershell
+   docker push <account>/<repository>:dashboard-v1
+   ```
+
+3. Create a web service from this image at a hosting platform. On Render, choose
+   [Existing Image](https://render.com/docs/deploying-an-image) and add an access token
+   of the registry, because the repository is private.
+4. Only for the service: add the secret variable `CICPP_API_KEY`, and `/health` as the
+   path for health checks.
+
+The images listen on the port in the variable `PORT`, which such platforms set. Always
+use the address with `https://`, so that nobody can read the key on the way.
+
+### What to expect
+
+Measured on this project's computer, with the memory and processor limited as shown:
+
+| | Service | Dashboard |
+| --- | --- | --- |
+| Highest memory | 182 MB | 190 MB |
+| Start with 0.1 core | 52 s | 34 s, and 51 s for the first page |
+| Answer with 0.1 core | 0.9 s for one customer | 1 to 4 s for the next pages |
+| Answer with 1 core | 0.08 s for one customer | |
+
+So 512 MB of memory is enough for each of them. A free plan with a fraction of a core
+works for a demo, but the first visitor after a break waits for more than a minute.
+
+With one core, the service handles about 13 single predictions per second one after
+another, but only 5 per second if eight arrive at the same time. For many customers, use
+`/predict/batch`, which handles more than 1,000 customers per second.
+
+### Before real customers use it
+
+- **One key is shared by all callers.** To tell callers apart or to limit how often they
+  call, put an API gateway in front of the service.
+- **The service stores its predictions with the customer data** inside the container. They
+  are lost when it restarts. To keep them, give it a protected folder, as shown in
+  [Monitoring](monitoring.md). Check which privacy rules apply to this data.
+- **Train with your own data first.** The model only knows the customers in the public
+  Telco dataset.

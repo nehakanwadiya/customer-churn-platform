@@ -75,4 +75,5 @@ and `monitoring` are shared and can be reused for another churn dataset.
 - The model finds patterns, not causes. Only an experiment with a control group shows
   whether an offer works.
 - Cost, success rate and duration of the offer are assumptions in `configs/config.yaml`.
-- The service has no login. See [Deployment](deployment.md) before others can reach it.
+- The service has one key for all callers. It does not limit how often they call or tell
+  them apart. That needs an API gateway in front of it.

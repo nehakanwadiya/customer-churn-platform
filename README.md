@@ -70,7 +70,8 @@ python -m streamlit run dashboard/app.py
 ```
 
 The dashboard shows the Telco customers of the test set, or your own in a CSV file. With
-the KKBox model, it also shows totals for the KKBox users of the newest month.
+the KKBox model, it also shows totals for the KKBox users of the newest month. Without the
+Telco dataset, it shows made-up customers.
 
 | Page | What it shows |
 | --- | --- |
@@ -142,7 +143,7 @@ python -m uvicorn api.main:app --port 8000
 - [Architecture](docs/architecture.md): how the parts work together, and why
 - [KKBox](docs/kkbox.md): the workflow for the large dataset, month by month
 - [Usage](docs/usage.md): examples for the service and for Python
-- [Deployment](docs/deployment.md): the service in Docker
+- [Deployment](docs/deployment.md): the service in Docker, and the version for a public server
 - [Monitoring](docs/monitoring.md): checking and retraining the model
 
 ## Tests
