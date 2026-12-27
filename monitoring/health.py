@@ -12,6 +12,9 @@ from src.evaluation.metrics import churn_metrics, metric_ranges
 
 # With fewer churners, the results are mostly luck
 MIN_CHURNERS = 50
+# For the range of the results. Large groups need less precision and much more time
+MANY_CUSTOMERS = 50_000
+SAMPLES, SAMPLES_FOR_MANY = 1000, 100
 # Smaller differences than these are not worth a new model
 ROC_AUC_TOLERANCE = 0.02
 CHURN_RATE_TOLERANCE = 0.05
@@ -68,6 +71,8 @@ def measure_performance(
         return None
     risks = known["churn_risk"].to_numpy()
 
+    n_samples = SAMPLES_FOR_MANY if len(known) > MANY_CUSTOMERS else SAMPLES
+
     def ranking(churned: np.ndarray, risks: np.ndarray) -> dict[str, float]:
         return {"roc_auc": roc_auc_score(churned, risks)}
 
@@ -75,7 +80,9 @@ def measure_performance(
         customers=len(known),
         churners=int(churned.sum()),
         metrics=churn_metrics(churned, risks),
-        roc_auc_range=metric_ranges(churned, risks, seed, ranking)["roc_auc"],
+        roc_auc_range=metric_ranges(
+            churned, risks, seed, ranking, n_samples
+        )["roc_auc"],
         expected_roc_auc=expected_roc_auc,
         predicted_rate=float(risks.mean()),
         actual_rate=float(churned.mean()),

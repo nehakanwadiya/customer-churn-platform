@@ -33,7 +33,7 @@ from src.models.kkbox_predictor import (
     kkbox_model_folder,
     load_kkbox_predictor,
 )
-from src.models.model_store import save_model
+from src.models.model_store import list_versions, read_metadata, save_model
 from src.models.retention import RetentionOffer
 from src.models.risk_levels import RISK_LEVELS
 from src.models.telco_training import current_commit
@@ -120,6 +120,34 @@ def plot_calibration(calibration: pd.DataFrame, path: Path) -> None:
     save_figure(fig, "Predicted and real churn in the test month", path)
 
 
+def describe_earlier_tests(earlier: list[dict[str, Any]]) -> list[str]:
+    """Be open about it if the test month was already used for other versions."""
+    if not earlier:
+        return []
+    return [
+        "",
+        "## Earlier versions on the same test month",
+        "",
+        *markdown_table(
+            ["Version", "Training rows", "Churn in training", "PR-AUC", "ROC-AUC"],
+            [
+                [
+                    version["version"],
+                    f"{version['training_rows']:,}",
+                    f"{version['training_churn_rate']:.1%}",
+                    f"{version['test_metrics']['pr_auc']:.3f}",
+                    f"{version['test_metrics']['roc_auc']:.3f}",
+                ]
+                for version in earlier
+            ],
+        ),
+        "",
+        "So this is not the first look at the test month. If an earlier result led to "
+        "a change, the new result can be slightly too good. The reasons for a new "
+        "version are in `docs/kkbox.md`.",
+    ]
+
+
 def build_report(
     metadata: dict[str, Any],
     expected: pd.Series,
@@ -128,6 +156,7 @@ def build_report(
     official: dict[str, float],
     benefits: dict[str, float],
     months: KKBoxMonths,
+    earlier: list[dict[str, Any]],
 ) -> str:
     """Write up the final test."""
     churned = test[TARGET_COLUMN]
@@ -149,9 +178,8 @@ def build_report(
             "",
             f"{metadata['model']}, trained on {metadata['training_rows']:,} rows from "
             f"{learned} and tested on the {len(test):,} users of "
-            f"{months.test:%B %Y}. No model was trained, tuned or compared on this "
-            "month before. The analysis used it only for the churn rate per month and "
-            "to check KKBox's labels.",
+            f"{months.test:%B %Y}. No model learned from this month, and it was not "
+            "used to choose the algorithm or its settings.",
             "",
             "## Test results",
             "",
@@ -170,6 +198,7 @@ def build_report(
             f"The 95% range of the PR-AUC is {low:.3f} to {high:.3f}. Guessing would "
             f"reach {churned.mean():.3f}. Precision and recall count users with a "
             "risk of 50% or more as predicted churners.",
+            *describe_earlier_tests(earlier),
             "",
             f"The average predicted risk is {risks.mean():.1%}, and "
             f"{churned.mean():.1%} of the users really churned.",
@@ -242,7 +271,7 @@ def main() -> int:
     files, months = kkbox_files(config), kkbox_months(config)
     metrics_folder = resolve_path(config["paths"]["metrics"])
     try:
-        training = load_months(files, months.final_training)
+        training = load_months(files, months.final_training, known_only=True)
         test = load_months(files, [months.test])
         tuning = pd.read_csv(metrics_folder / "kkbox_tuning.csv", index_col="model")
         # Tuning kept the better settings, so this is the score of the final model
@@ -294,9 +323,10 @@ def main() -> int:
 
     logger.info("Summarizing the training users for monitoring")
     reference = build_kkbox_reference(training, predictor.score(training)["churn_risk"])
-    version = save_model(
-        kkbox_model_folder(config), {"model": model, "reference": reference}, metadata
-    )
+    folder = kkbox_model_folder(config)
+    earlier = [read_metadata(folder, version) for version in list_versions(folder)]
+    earlier = [old for old in earlier if old["test_month"] == metadata["test_month"]]
+    version = save_model(folder, {"model": model, "reference": reference}, metadata)
     # The saved file must give the same predictions as the model in memory
     reloaded = load_kkbox_predictor(config, version)
     if not np.allclose(reloaded.score(sample)["churn_risk"], risks[sample.index]):
@@ -323,6 +353,7 @@ def main() -> int:
             official,
             benefits_per_1000(predictor, offer, test, scores["contact"]),
             months,
+            earlier,
         ),
         encoding="utf-8",
     )

@@ -12,6 +12,7 @@ reports/kkbox_features.md, which contains only totals. Takes about 5 minutes.
 import logging
 import sys
 from datetime import date
+from typing import NamedTuple
 
 import duckdb
 import pandas as pd
@@ -25,6 +26,7 @@ from src.data.kkbox import (
     connect,
     kkbox_files,
 )
+from src.data.kkbox_gaps import find_payment_gaps, forget_unreliable_outcomes
 from src.data.kkbox_labels import (
     combine_transactions,
     create_cohort,
@@ -40,14 +42,24 @@ from src.utils.markdown import markdown_table
 logger = logging.getLogger(__name__)
 
 
+class MonthSize(NamedTuple):
+    """The users of a month."""
+
+    users: int
+    churn_rate: float | None  # Of the users with a known outcome
+    unreliable: int  # Users whose outcome is unknown because of missing payments
+
+
 def prepare_month(
     connection: duckdb.DuckDBPyConnection, files: KKBoxFiles, month: date
-) -> tuple[int, float | None]:
-    """Write the features of a month and return its size and churn rate."""
+) -> MonthSize:
+    """Write the features of a month and return its size."""
     create_cohort(connection, month)
     create_features(connection, cutoff_of(month))
+    unreliable = 0
     if has_outcome(month):
         label_cohort(connection, month)
+        unreliable = forget_unreliable_outcomes(connection)
     else:
         connection.execute(
             f"CREATE OR REPLACE TABLE labels AS "
@@ -71,7 +83,7 @@ def prepare_month(
     ).fetchall()[0]
     if users != expected:
         raise RuntimeError(f"{month:%Y-%m} has {users} users instead of {expected}")
-    return users, churn_rate
+    return MonthSize(users, churn_rate, unreliable)
 
 
 def rate_features(data: pd.DataFrame) -> pd.DataFrame:
@@ -91,9 +103,42 @@ def rate_features(data: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame.from_dict(rows, orient="index")
 
 
+def describe_gaps(gaps: pd.DataFrame) -> list[str]:
+    """Report the days with missing payments that matter for the prepared months."""
+    lines = ["## Days with missing payments", ""]
+    if gaps.empty:
+        return [*lines, "None."]
+    return [
+        *lines,
+        "On these days, a payment method has less than half of its usual automatic "
+        "payments, and the next seven days do not make up for them. So the payments "
+        "are most likely missing in the data.",
+        "",
+        *markdown_table(
+            ["Day", "Payment method", "Payments", "Usual"],
+            [
+                [
+                    f"{row.day:%Y-%m-%d}",
+                    str(row.payment_method_id),
+                    f"{row.payments:,}",
+                    f"{row.usual:,}",
+                ]
+                for row in gaps.itertuples()
+            ],
+        ),
+        "",
+        "Without the payment, a loyal user seems to leave. If the next monthly payment "
+        "comes 30 or more days later, this looks like churn. The outcome of all users "
+        "whose automatic payment was due on such a day is therefore unreliable, and "
+        "models do not learn from them. After a gap in February, the next payment "
+        "comes in time, so the outcomes stay.",
+    ]
+
+
 def build_report(
     months: KKBoxMonths,
-    sizes: dict[date, tuple[int, float | None]],
+    sizes: dict[date, MonthSize],
+    gaps: pd.DataFrame,
     ratings: pd.DataFrame,
 ) -> str:
     """Build the Markdown report."""
@@ -109,15 +154,18 @@ def build_report(
             "features use only what was known on the last day of the month before.",
             "",
             *markdown_table(
-                ["Month", "Users", "Churned", "Used to"],
+                ["Month", "Users", "Churned", "Unreliable outcome", "Used to"],
                 [
                     [
                         f"{month:%Y-%m}",
-                        f"{users:,}",
-                        "not known yet" if rate is None else f"{rate:.1%}",
+                        f"{size.users:,}",
+                        "not known yet"
+                        if size.churn_rate is None
+                        else f"{size.churn_rate:.1%}",
+                        f"{size.unreliable:,}",
                         months.role(month),
                     ]
-                    for month, (users, rate) in sizes.items()
+                    for month, size in sizes.items()
                 ],
             ),
             "",
@@ -125,6 +173,8 @@ def build_report(
             "churned. On the day of a prediction, the outcome of the latest month is "
             "therefore still unknown. That is why one month always lies between the "
             "last training month and the month a model is judged on.",
+            "",
+            *describe_gaps(gaps),
             "",
             "## Features",
             "",
@@ -169,13 +219,17 @@ def main() -> int:
     with connect(files, config["datasets"]["kkbox"]["memory_limit"]) as connection:
         logger.info("Combining the transactions")
         combine_transactions(connection)
+        find_payment_gaps(connection)
+        gaps = connection.execute(
+            "FROM payment_gaps WHERE day >= ?", [months.all()[0]]
+        ).df()
         for month in months.all():
             sizes[month] = prepare_month(connection, files, month)
-            logger.info("%s: %s users", f"{month:%Y-%m}", f"{sizes[month][0]:,}")
+            logger.info("%s: %s users", f"{month:%Y-%m}", f"{sizes[month].users:,}")
 
     ratings = rate_features(load_months(files, months.training))
     report_path = resolve_path(config["paths"]["reports"]) / "kkbox_features.md"
-    report_path.write_text(build_report(months, sizes, ratings), encoding="utf-8")
+    report_path.write_text(build_report(months, sizes, gaps, ratings), encoding="utf-8")
     logger.info("Report saved to %s", report_path)
     return 0
 

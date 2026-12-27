@@ -156,7 +156,8 @@ def build_report(
             f"4. **Free trials nearly always end.** {rate(trial)} of the "
             f"{trial.sum():,} users on a free trial of up to 10 days churned. There "
             "were many more of them in November and December 2016, which explains "
-            "most of the higher churn in those months.",
+            "most of the higher churn in those months. In December, payments that are "
+            "missing in the data add to it, see [Features](kkbox_features.md).",
             "5. **Age is misleading.** Overall, the youngest users churn most: "
             f"{rate(young)} from 10 to 19 against {rate(older)} from 30 on. Without "
             f"automatic renewal it is the other way round ({rate(off & young)} and "

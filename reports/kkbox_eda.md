@@ -11,7 +11,7 @@ It describes the 867,529 users whose membership ends in January 2017, with what 
 1. **Automatic renewal matters most.** 23.5% of the users without it churned, but only 1.6% of the others. They are 13% of the users and 70% of the churners.
 2. **The first renewal is the hardest.** 23.0% churned after their first transaction, and 1.4% after 19 or more.
 3. **A cancellation is a clear signal, but rare.** 57.7% of the 3,942 users whose last action was a cancellation churned.
-4. **Free trials nearly always end.** 75.0% of the 2,676 users on a free trial of up to 10 days churned. There were many more of them in November and December 2016, which explains most of the higher churn in those months.
+4. **Free trials nearly always end.** 75.0% of the 2,676 users on a free trial of up to 10 days churned. There were many more of them in November and December 2016, which explains most of the higher churn in those months. In December, payments that are missing in the data add to it, see [Features](kkbox_features.md).
 5. **Age is misleading.** Overall, the youngest users churn most: 12.3% from 10 to 19 against 6.1% from 30 on. Without automatic renewal it is the other way round (17.7% and 30.7%). Young users just use automatic renewal less often (Simpson's paradox).
 6. **Listening matters mostly without automatic renewal.** There, 92.4% of the users without any listening in the last 30 days churned, against 14.2% of those who listened on more than 20 days. With automatic renewal it is 2.1% against 0.9%.
 7. **Many users pay without listening.** 26% of the users with automatic renewal did not listen in the last 30 days, and nearly all of them stayed. Over all users this hides the effect of listening.

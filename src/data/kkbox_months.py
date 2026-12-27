@@ -6,7 +6,7 @@ from typing import Any
 
 import pandas as pd
 
-from src.data.kkbox import KKBoxFiles
+from src.data.kkbox import TARGET_COLUMN, KKBoxFiles
 from src.data.kkbox_labels import cutoff_of, last_day_needed
 
 LAST_TRANSACTION_DAY = date(2017, 3, 31)
@@ -63,8 +63,18 @@ def has_outcome(month: date) -> bool:
     return last_day_needed(month) <= LAST_TRANSACTION_DAY
 
 
-def load_months(files: KKBoxFiles, months: list[date]) -> pd.DataFrame:
-    """Load the prepared users of one or more months."""
-    return pd.concat(
+def load_months(
+    files: KKBoxFiles, months: list[date], known_only: bool = False
+) -> pd.DataFrame:
+    """Load the prepared users of one or more months.
+
+    ``known_only`` leaves out users whose outcome is unknown. Models learn from the
+    others only.
+    """
+    data = pd.concat(
         [pd.read_parquet(files.features(month)) for month in months], ignore_index=True
     )
+    if known_only:
+        data = data.dropna(subset=TARGET_COLUMN, ignore_index=True)
+        data[TARGET_COLUMN] = data[TARGET_COLUMN].astype("int8")
+    return data

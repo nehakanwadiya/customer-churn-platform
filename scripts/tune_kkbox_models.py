@@ -210,7 +210,7 @@ def main() -> int:
     seed, kkbox = config["random_seed"], config["datasets"]["kkbox"]
     files, months = kkbox_files(config), kkbox_months(config)
     try:
-        training = load_months(files, months.training)
+        training = load_months(files, months.training, known_only=True)
         validation = load_months(files, [months.validation])
     except FileNotFoundError as error:
         logger.error("%s. Run scripts.prepare_kkbox first.", error)

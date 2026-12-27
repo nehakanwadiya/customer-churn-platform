@@ -47,6 +47,11 @@ def list_versions(folder: Path) -> list[str]:
     return sorted(versions, key=lambda version: int(version[1:]))
 
 
+def read_metadata(folder: Path, version: str) -> dict[str, Any]:
+    """Return the description of a version, without loading the model."""
+    return json.loads((folder / version / METADATA_FILE).read_text(encoding="utf-8"))
+
+
 def save_model(folder: Path, artifact: Any, metadata: dict[str, Any]) -> str:
     """Save the model as a new version and return the name of the version."""
     numbers = [
@@ -85,9 +90,7 @@ def load_model(folder: Path, version: str = "latest") -> SavedModel:
     elif version not in versions:
         raise ModelStoreError(f"Version {version} not found. Available: {versions}")
 
-    metadata = json.loads(
-        (folder / version / METADATA_FILE).read_text(encoding="utf-8")
-    )
+    metadata = read_metadata(folder, version)
     model_path = folder / version / MODEL_FILE
     if not model_path.is_file():
         raise ModelStoreError(f"Model file is missing: {model_path}")
