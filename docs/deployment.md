@@ -20,8 +20,9 @@ docker build -t cicpp-api:v1 .
 docker run -d --name cicpp-api --read-only --cap-drop ALL -p 127.0.0.1:8000:8000 cicpp-api:v1
 ```
 
-To keep the predictions for monitoring, add a folder for them, as shown in
-[Monitoring](monitoring.md).
+To keep the Telco predictions for monitoring, add a folder for them, as shown in
+[Monitoring](monitoring.md). Without it, the service still answers, but its log shows an
+error for every prediction that it could not store.
 
 Open <http://127.0.0.1:8000/docs> to try it out. `docker ps` shows `healthy` once the
 service is ready, and `docker logs cicpp-api` shows its log. To stop and remove it:
