@@ -47,7 +47,7 @@ def show_quality(
         f"{pd.Timestamp(metadata['trained_at']):%d %B %Y}",
     )
     st.html(
-        markup.facts(
+        markup.shares(
             [
                 (results["precision"], f"of {people} with a high risk really left."),
                 (results["recall"], f"of the {people} who left had a high risk."),

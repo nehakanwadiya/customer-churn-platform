@@ -8,5 +8,6 @@
 !models/kkbox
 !models/telco
 !monitoring
+!online
 !src
 **/__pycache__

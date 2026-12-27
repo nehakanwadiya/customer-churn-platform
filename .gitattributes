@@ -1,0 +1,2 @@
+# A changed line ending would make the checksum of a model wrong
+*.joblib binary

@@ -29,7 +29,8 @@ def test_online_images_contain_the_telco_model_only(stages):
     assert online == ["dashboard-online", "api-online"]
     for name in online:
         assert copied_models(stages[name]) == ["models/telco"], name
-        assert "ENV CICPP_ONLINE=1" in stages[name], name
+    assert "ENV CICPP_ONLINE=1" in stages["api-online"]
+    assert "online/streamlit_app.py" in stages["dashboard-online"]
 
 
 def test_image_without_a_target_is_an_online_one(stages):

@@ -1,4 +1,51 @@
-# Deploying the project with Docker
+# Deploying the project
+
+There are two ways. To show the project to others, the dashboard on Streamlit Community
+Cloud is enough. Docker is for running the prediction service, or for another platform.
+
+## The dashboard on Streamlit Community Cloud
+
+This is free and runs directly from the GitHub repository, which can stay private.
+Streamlit starts [`online/streamlit_app.py`](../online/streamlit_app.py) and installs the
+packages in [`online/requirements.txt`](../online/requirements.txt).
+
+**What visitors see:** the real Telco model with 500 made-up customers. There is no
+upload, so that nobody sends real customer data to a public page. No dataset is in the
+repository, and nothing of KKBox except its description and total results.
+
+To try exactly this version on your own computer:
+
+```powershell
+python -m streamlit run online/streamlit_app.py --server.address 127.0.0.1
+```
+
+To put it online:
+
+1. Open <https://share.streamlit.io> and sign in with the GitHub account that owns the
+   repository. For a private repository, also allow access to private repositories.
+2. Choose **Create app**, then **Yup, I have an app**.
+3. Fill in the repository, the branch `main` and the file path
+   `online/streamlit_app.py`. Choose a name for the address under **App URL**.
+4. Under **Advanced settings**, choose Python **3.12**. No secrets are needed.
+5. Choose **Deploy** and wait a few minutes.
+6. An app from a private repository is private at first. To let everyone open it, choose
+   **Share** and then **Make this app public**. The code stays private.
+
+Good to know:
+
+- **It sleeps** after 12 hours without visitors. The next visitor wakes it up with a
+  button and waits a moment. Open it yourself before you show it to someone.
+- **It updates itself** after each push to `main`.
+- **Only one app** from a private repository can be private at a time.
+- **To show a new model**, train it, add it with `git add -f models/telco/v2`, commit and
+  push. The app uses the newest version. **Never add a KKBox model.**
+
+Streamlit describes the rules for
+[deploying](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy),
+[sharing](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app) and
+[limits](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app).
+
+## Docker images
 
 The images contain the code, the packages and the trained models. They contain no
 datasets.
@@ -12,11 +59,10 @@ datasets.
 **Keep the last one to yourself.** The KKBox model was trained on competition data. That
 is why it is only included if you ask for it.
 
-## On your computer
+### On your computer
 
-You need Docker Desktop and a trained Telco model (`python -m scripts.train_telco`). The
-KKBox model is optional. Run all commands from the project root, with the virtual
-environment active:
+You need Docker Desktop. The Telco model is part of the repository, the KKBox model is
+optional. Run all commands from the project root, with the virtual environment active:
 
 ```powershell
 docker build -t cicpp-api:v1 --target api-local .
@@ -40,7 +86,7 @@ docker rm -f cicpp-api
 `127.0.0.1:` makes the service reachable from your own computer only. `--read-only` and
 `--cap-drop ALL` take away rights that it does not need.
 
-## Release a new model
+### Release a new model
 
 1. Train it: `python -m scripts.train_telco`. This saves a new version, such as `v2`.
 2. Build the image again as above, with that version as its tag, such as `cicpp-api:v2`.
@@ -49,7 +95,7 @@ docker rm -f cicpp-api
 If something is wrong with the new model, start the old image again. It still contains
 the old model and the old code.
 
-## On a public server
+## Docker images on a public server
 
 The online images need only what is inside them. **No dataset is uploaded.** They run on
 any platform for Docker images. The dashboard shows made-up customers and has no upload,

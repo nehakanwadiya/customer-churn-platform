@@ -1,0 +1,78 @@
+{
+  "version": "v1",
+  "model_sha256": "f45a603305f030247a1b5c62205a7af0958e130278e93dae420778e4a780377d",
+  "sklearn_version": "1.10.0",
+  "model": "Logistic Regression",
+  "trained_at": "2026-12-27T19:40:18+00:00",
+  "git_commit": "243cb73c7a01",
+  "python_version": "3.12.13",
+  "training_rows": 5634,
+  "training_churn_rate": 0.2654,
+  "seed": 42,
+  "settings": {
+    "alpha": 2.61,
+    "l1_ratio": 0.33,
+    "solver": "saga",
+    "max_iter": 5000
+  },
+  "test_metrics": {
+    "pr_auc": 0.6657,
+    "roc_auc": 0.8484,
+    "brier": 0.1344,
+    "precision": 0.6689,
+    "recall": 0.5241,
+    "f1": 0.5877,
+    "accuracy": 0.8048
+  },
+  "raw_data_sha256": "88be4b93fbe0cc83421af1c503794c97c342eca914c1576db7c276e61d61358a",
+  "test_ranges": {
+    "pr_auc": [
+      0.6159,
+      0.715
+    ],
+    "roc_auc": [
+      0.8267,
+      0.8689
+    ],
+    "brier": [
+      0.1236,
+      0.1443
+    ],
+    "precision": [
+      0.6124,
+      0.7207
+    ],
+    "recall": [
+      0.4726,
+      0.5714
+    ],
+    "f1": [
+      0.5402,
+      0.6299
+    ],
+    "accuracy": [
+      0.7842,
+      0.8268
+    ]
+  },
+  "test_risk_levels": [
+    {
+      "level": "High",
+      "customers": 293,
+      "churn_rate": 0.6689,
+      "share_of_churners": 0.5241
+    },
+    {
+      "level": "Medium",
+      "customers": 324,
+      "churn_rate": 0.3364,
+      "share_of_churners": 0.2914
+    },
+    {
+      "level": "Low",
+      "customers": 792,
+      "churn_rate": 0.0871,
+      "share_of_churners": 0.1845
+    }
+  ]
+}

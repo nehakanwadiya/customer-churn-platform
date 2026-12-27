@@ -1,0 +1,4 @@
+# Added to .streamlit/config.toml in the main folder, but only for the public dashboard
+[server]
+address = "0.0.0.0"
+headless = true

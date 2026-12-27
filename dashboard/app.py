@@ -42,18 +42,15 @@ from src.models.telco_predictor import TelcoPredictor, load_telco_predictor
 from src.utils.config import is_online, load_config, resolve_path
 
 FOLDER = Path(__file__).parent
-START = st.Page("views/start.py", title="Start", default=True)
-TELCO_PAGES = [
-    START,
-    st.Page("views/offers.py", title="Who to call"),
-    st.Page("views/overview.py", title="All customers"),
-    st.Page("views/customer.py", title="One customer"),
-    st.Page("views/model.py", title="Can you trust it?"),
-]
-KKBOX_PAGES = [
-    st.Page("views/kkbox_overview.py", title="All users"),
-    st.Page("views/kkbox_model.py", title="Can you trust it?"),
-]
+# Title of each page, by the name of its file
+TELCO_PAGES = {
+    "start": "Start",
+    "offers": "Who to call",
+    "overview": "All customers",
+    "customer": "One customer",
+    "model": "Can you trust it?",
+}
+KKBOX_PAGES = {"kkbox_overview": "All users", "kkbox_model": "Can you trust it?"}
 
 
 class KKBoxSelection(NamedTuple):
@@ -106,6 +103,15 @@ def load_kkbox_users(path: str, changed_at: float) -> pd.DataFrame:
     return kkbox.prepare_users(pd.read_parquet(path))
 
 
+def load_telco(telco: dict[str, Any]) -> TelcoPredictor:
+    """Load the model, or explain how to get one."""
+    try:
+        return load_predictor(telco["model_version"])
+    except ModelStoreError as error:
+        st.error(f"{error}. Run `python -m scripts.train_telco` first.")
+        st.stop()
+
+
 def choose_file() -> UploadedFile | None:
     """Let the user open a file with customers, but never on a public server."""
     if is_online():
@@ -140,19 +146,16 @@ def choose_customers(
     return scored, source
 
 
-def prepare_telco(telco: dict[str, Any], page: st.Page) -> None:
-    """Load what the page needs and hand it over."""
-    try:
-        predictor = load_predictor(telco["model_version"])
-    except ModelStoreError as error:
-        st.error(f"{error}. Run `python -m scripts.train_telco` first.")
-        st.stop()
-
-    file = choose_file()
+def prepare_start(telco: dict[str, Any]) -> None:
+    """Load what the start page needs and hand it over."""
     offer = read_offer("telco", telco["retention_offer"])
-    if page == START:
-        st.session_state["start"] = (predictor, offer)
-        return
+    st.session_state["start"] = (load_telco(telco), offer)
+
+
+def prepare_telco(telco: dict[str, Any], file: UploadedFile | None) -> None:
+    """Load what the other Telco pages need and hand it over."""
+    predictor = load_telco(telco)
+    offer = read_offer("telco", telco["retention_offer"])
     scored, source = choose_customers(predictor, file)
     table: pd.DataFrame = add_decisions(scored.table, offer)
     st.session_state["selection"] = Selection(scored, table, predictor, offer, source)
@@ -182,6 +185,15 @@ def prepare_kkbox(config: dict[str, Any]) -> None:
     )
 
 
+def make_pages(titles: dict[str, str]) -> list[st.Page]:
+    """Create the pages. Each run needs its own, because they remember their use."""
+    return [
+        # With the full path, because online the start file is in another folder
+        st.Page(FOLDER / "views" / f"{name}.py", title=title, default=name == "start")
+        for name, title in titles.items()
+    ]
+
+
 def main() -> None:
     st.set_page_config(
         "Which customers are about to leave?",
@@ -191,16 +203,21 @@ def main() -> None:
     )
     st.logo(FOLDER / "logo.svg", size="large")
     st.html(FOLDER / "style.css")
-    pages = {"": TELCO_PAGES}
+    pages = {"": make_pages(TELCO_PAGES)}
     if not is_online():  # The rules of the KKBox data do not allow passing it on
-        pages["KKBox"] = KKBOX_PAGES
+        pages["KKBox"] = make_pages(KKBOX_PAGES)
     page = st.navigation(pages, position="top")
     config = load_config()
-    if page in KKBOX_PAGES:
+    if page in pages.get("KKBox", []):
         prepare_kkbox(config)
     else:
-        prepare_telco(config["datasets"]["telco"], page)
+        file = choose_file()  # On every Telco page, or Streamlit forgets the file
+        if page == pages[""][0]:
+            prepare_start(config["datasets"]["telco"])
+        else:
+            prepare_telco(config["datasets"]["telco"], file)
     page.run()
 
 
-main()
+if __name__ == "__main__":
+    main()

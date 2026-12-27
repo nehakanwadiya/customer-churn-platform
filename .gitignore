@@ -17,9 +17,13 @@ data/monitoring/**
 !data/**/
 !data/**/.gitkeep
 
-# Model artifacts
+# Model artifacts. Only the Telco model of the public dashboard is tracked.
+# Never add a KKBox model: it was trained on competition data.
 models/*
 !models/.gitkeep
+!models/telco/
+models/telco/*
+!models/telco/v1/
 
 # Experiment tracking and training by-products
 mlruns/

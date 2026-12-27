@@ -1,0 +1,13 @@
+# Only what the public dashboard needs. Streamlit Community Cloud reads this file,
+# because it is next to the start file.
+# The versions must match requirements.txt. A test checks this.
+duckdb==2.0.1
+joblib==1.6.0
+numpy==2.5.5
+pandas==3.1.2
+plotly==7.3.0
+pyarrow==26.0.1
+PyYAML==6.0.5
+scikit-learn==1.10.0
+scipy==1.18.1
+streamlit==1.69.0

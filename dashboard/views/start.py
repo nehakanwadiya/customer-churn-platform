@@ -1,5 +1,7 @@
 """Start page: what the project does, how it works, and a customer to try it with."""
 
+from pathlib import Path
+
 import streamlit as st
 
 from dashboard import markup
@@ -16,12 +18,22 @@ from dashboard.example import (
 )
 from src.data.telco import CATEGORIES
 
+SOURCES = {
+    "IBM about the Telco dataset": "https://community.ibm.com/community/user/"
+    "businessanalytics/blogs/steven-macko/2019/07/11/telco-customer-churn-1113",
+    "Telco on Kaggle": "https://www.kaggle.com/datasets/blastchar/telco-customer-churn",
+    "KKBox on Kaggle": "https://www.kaggle.com/c/kkbox-churn-prediction-challenge",
+}
+
+FOLDER = Path(__file__).parent
+
 predictor, offer = st.session_state["start"]
 metadata = predictor.metadata
 average = average_risk(metadata)
 levels = metadata.get("test_risk_levels") or []
 tested_on = sum(level["customers"] for level in levels)
 picked = next((x["churn_rate"] for x in levels if x["level"] == "High"), None)
+everyone = metadata.get("training_rows", 0) + tested_on
 
 
 def use_preset(name: str) -> None:
@@ -33,7 +45,18 @@ def use_preset(name: str) -> None:
 if average is None or picked is None:
     st.title("Which customers are about to leave?")
 else:
-    st.html(markup.hero(metadata["training_rows"], tested_on, average, picked))
+    st.html(
+        markup.hero(
+            metadata["training_rows"],
+            tested_on,
+            average,
+            picked,
+            {
+                "Domain": "Telecommunications: phone and internet",
+                "Dataset": f"IBM Telco Customer Churn, {everyone:,} customers",
+            },
+        )
+    )
 
 # Try it
 st.header("Try it: describe a customer")
@@ -89,8 +112,8 @@ st.html(
         [
             (
                 "Look at past customers",
-                "A public example dataset shows each customer's contract, services "
-                "and bill, and whether they left.",
+                "The dataset shows each customer's contract, services and bill, and "
+                "whether they left.",
             ),
             (
                 "Learn the pattern",
@@ -112,11 +135,54 @@ st.html(
     )
 )
 
+# The data
+st.header("The data behind it")
+st.markdown(
+    "Losing customers is a problem in every business that lives from regular ones. "
+    "This project looks at two such domains."
+)
+st.html(
+    markup.datasets(
+        [
+            (
+                "Phone and internet",
+                {
+                    "Domain": "Telecommunications",
+                    "Dataset": "IBM Telco Customer Churn",
+                    "Size": f"{everyone:,} customers in California",
+                    "Contains": "Contract, booked services, monthly bill, way of "
+                    "paying, time as a customer",
+                    "Predicts": "Who leaves. The data shows who left in the last month",
+                },
+                "This is the dataset you see here. IBM made it as an example, so the "
+                "phone company is fictional.",
+            ),
+            (
+                "Music streaming",
+                {
+                    "Domain": "Digital subscriptions",
+                    "Dataset": "KKBox Churn Prediction Challenge",
+                    "Size": "392 million rows of listening data",
+                    "Contains": "Payments, daily listening, data about the members",
+                    "Predicts": "Who does not renew within 30 days",
+                },
+                "Real users of a streaming service, with a model of their own. The "
+                "rules of this dataset do not allow passing it on, so it stays off the "
+                "internet.",
+            ),
+        ]
+    )
+)
+st.caption(
+    "Sources: "
+    + ", ".join(f"[{name}]({address})" for name, address in SOURCES.items())
+)
+
 st.header("See it at work")
 cards = st.columns(3)
 for card, page, label, text in zip(
     cards,
-    ("views/offers.py", "views/overview.py", "views/model.py"),
+    ("offers.py", "overview.py", "model.py"),
     ("Who to call", "All customers", "Can you trust it?"),
     (
         "A list of customers, those most worth an offer first.",
@@ -126,7 +192,9 @@ for card, page, label, text in zip(
     strict=True,
 ):
     with card.container(border=True):
-        st.page_link(page, label=f"**{label}**", icon=":material/arrow_forward:")
+        st.page_link(
+            FOLDER / page, label=f"**{label}**", icon=":material/arrow_forward:"
+        )
         st.markdown(text)
 
 with st.expander("For technical readers"):
@@ -140,8 +208,8 @@ with st.expander("For technical readers"):
   all use the same code, with the same checks and preprocessing as in the training.
 - **Operation:** numbered model versions, a FastAPI service in Docker, stored
   predictions, and a monitoring report that shows when the customers change.
-- **Limits:** the data is a public example of a phone company without dates. A real
-  company would first train the model with its own customers. The model finds patterns,
-  not causes.
+- **Limits:** the Telco data has no dates, so the test cannot show how the model does
+  with later customers. A real company would first train it with its own customers. The
+  model finds patterns, not causes.
 """
     )

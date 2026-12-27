@@ -12,7 +12,7 @@ def pinned_versions(path: str) -> dict[str, str]:
     return dict(re.findall(r"^([\w-]+)==(\S+)", text, flags=re.MULTILINE))
 
 
-@pytest.mark.parametrize("path", ["api/requirements.txt", "dashboard/requirements.txt"])
+@pytest.mark.parametrize("path", ["api/requirements.txt", "online/requirements.txt"])
 def test_images_use_the_same_versions_as_training(path):
     """Another version could load the model differently or change predictions."""
     training = pinned_versions("requirements.txt")

@@ -4,7 +4,7 @@ The look is in style.css. Does not depend on Streamlit.
 """
 
 from base64 import b64encode
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from html import escape
 
 STAY_ON_DARK = "#3e9e8c"
@@ -35,10 +35,24 @@ def crowd(leaving: int, caption: str) -> str:
     )
 
 
+def _facts(facts: Mapping[str, str]) -> str:
+    return "".join(
+        f"<div><dt>{escape(name)}</dt><dd>{escape(text)}</dd></div>"
+        for name, text in facts.items()
+    )
+
+
 def hero(
-    learned_from: int, tested_on: int, by_chance: float, by_model: float
+    learned_from: int,
+    tested_on: int,
+    by_chance: float,
+    by_model: float,
+    about: Mapping[str, str],
 ) -> str:
-    """Say what the project does, and show what it is good for."""
+    """Say what the project does, and show what it is good for.
+
+    ``about`` names the domain and the dataset.
+    """
     return (
         '<section class="hero"><div>'
         "<h1>Which customers are about to leave?</h1>"
@@ -46,6 +60,7 @@ def hero(
         "who tends to quit and who stays. For any customer, it now tells you how "
         "likely they are to leave, why, and whether an offer to keep them is worth "
         "the money.</p>"
+        f"<dl>{_facts(about)}</dl>"
         "</div><div>"
         "<h2>Call 100 customers. How many were really leaving?</h2>"
         '<div class="crowds">'
@@ -66,7 +81,17 @@ def steps(items: Sequence[tuple[str, str]]) -> str:
     return f'<ol class="steps">{content}</ol>'
 
 
-def facts(items: Sequence[tuple[float, str]]) -> str:
+def datasets(items: Sequence[tuple[str, Mapping[str, str], str]]) -> str:
+    """Describe datasets side by side, each with a title, facts and a note."""
+    content = "".join(
+        f"<article><h3>{escape(title)}</h3><dl>{_facts(facts)}</dl>"
+        f"<p>{escape(note)}</p></article>"
+        for title, facts, note in items
+    )
+    return f'<div class="datasets">{content}</div>'
+
+
+def shares(items: Sequence[tuple[float, str]]) -> str:
     """Show shares in plain words, each as a number and the rest of the sentence."""
     content = "".join(
         f"<p><strong>{share:.0%}</strong>{escape(text)}</p>" for share, text in items

@@ -3,8 +3,9 @@
 Predicts which customers are likely to leave, explains why, and shows for whom a retention
 offer pays off. It covers the whole path from raw data to a monitored service.
 
-It works with two datasets: a small one of a telephone company (Telco), and a large one of
-a music streaming service (KKBox) with 392 million rows of listening data.
+It works with two datasets from two domains: a small one of a fictional telephone company
+(Telco, made by IBM as an example), and a large one with real users of a music streaming
+service (KKBox) with 392 million rows of listening data.
 
 ## Results
 
@@ -71,7 +72,8 @@ python -m streamlit run dashboard/app.py
 
 The dashboard shows the Telco customers of the test set, or your own in a CSV file. With
 the KKBox model, it also shows totals for the KKBox users of the newest month. Without the
-Telco dataset, it shows made-up customers.
+Telco dataset, it shows made-up customers. The trained Telco model is part of the
+repository, so the last command also works on its own.
 
 | Page | What it shows |
 | --- | --- |
@@ -144,7 +146,8 @@ python -m uvicorn api.main:app --port 8000
 - [Architecture](docs/architecture.md): how the parts work together, and why
 - [KKBox](docs/kkbox.md): the workflow for the large dataset, month by month
 - [Usage](docs/usage.md): examples for the service and for Python
-- [Deployment](docs/deployment.md): the service in Docker, and the version for a public server
+- [Deployment](docs/deployment.md): the dashboard on Streamlit Community Cloud, and the
+  service in Docker
 - [Monitoring](docs/monitoring.md): checking and retraining the model
 
 ## Tests
@@ -176,10 +179,11 @@ them from Kaggle under their own terms.
 | `src/` | Reusable modules |
 | `api/` | Prediction service |
 | `dashboard/` | Dashboard for business users |
+| `online/` | Start file and packages of the public dashboard |
 | `monitoring/` | Drift, stored predictions and health checks |
 | `configs/` | Settings, kept separate from code |
 | `data/` | Raw and processed data (not committed) |
-| `models/` | Saved model versions (not committed) |
+| `models/` | Saved model versions (only the Telco model of the public dashboard is committed) |
 | `reports/` | Generated reports, figures and metrics |
 | `docs/` | Guides |
 | `tests/` | Automated tests |

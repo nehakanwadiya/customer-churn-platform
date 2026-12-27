@@ -118,10 +118,15 @@ def app(trained, train, raw_customers, tmp_path, monkeypatch):
     metrics = dict.fromkeys(
         ("roc_auc", "pr_auc", "precision", "recall", "f1", "accuracy", "brier"), 0.5
     )
+    description = describe_training(trained, train, metrics, seed=1)
+    description["test_risk_levels"] = [
+        {"level": "High", "customers": 40, "churn_rate": 0.7},
+        {"level": "Low", "customers": 40, "churn_rate": 0.1},
+    ]
     save_model(
         tmp_path / "telco",
         {"model": trained.model, "explainer": trained.explainer},
-        describe_training(trained, train, metrics, seed=1),
+        description,
     )
     st.cache_data.clear()
     st.cache_resource.clear()
@@ -160,7 +165,10 @@ def test_every_page_opens(app):
         app.switch_page(f"views/{view}.py").run()
         assert not app.exception, view
         assert not app.error, view
-        assert app.title, view
+        if view == "start":  # Its title is part of the picture at the top
+            assert any('class="hero"' in html.body for html in app.get("html"))
+        else:
+            assert app.title, view
 
 
 def test_overview_shows_all_customers(app):
@@ -198,6 +206,16 @@ def test_filter_limits_the_customers(app):
     app.switch_page("views/offers.py").run()
     app.multiselect[1].set_value(["Month-to-month"]).run()
     assert set(app.dataframe[0].value["Contract"]) == {"Month-to-month"}
+
+
+def test_start_page_names_the_domains_and_the_datasets(app):
+    app.run()
+    text = " ".join(html.body for html in app.get("html"))
+    for name in ("Telecommunications", "IBM Telco Customer Churn", "KKBox"):
+        assert name in text
+    assert "fictional" in text
+    assert "160 customers" in text  # Training and test customers together
+    assert "40 of 100" in text and "70 of 100" in text  # At random and by the model
 
 
 def test_start_page_answers_for_the_described_customer(app):

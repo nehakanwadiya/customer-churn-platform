@@ -40,6 +40,21 @@
 .crowds strong { display: block; font: 700 1.5rem/1.2 var(--display); color: #ff9a66; }
 .hero .crowd-note { font-size: 0.9rem; margin-top: 1.1rem; color: #b4cfca; max-width: none; }
 
+.stApp .hero dl { margin: 1.5rem 0 0; padding: 1.1rem 0 0; border-top: 1px solid #35605c; }
+.hero dl div { display: flex; gap: 0.9rem; padding: 0.15rem 0; line-height: 1.45; }
+.hero dt { flex: 0 0 4.6rem; color: #b4cfca; }
+.hero dd { margin: 0; font-weight: 600; }
+
+/* Start page: the data */
+.datasets { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.datasets article { display: flex; flex-direction: column; padding: 1.4rem 1.5rem; background: var(--card); border: 1px solid var(--line); border-radius: 1.25rem; }
+.datasets h3 { font: 600 1.3rem/1.3 var(--display); margin: 0 0 0.7rem; padding: 0; }
+.stApp .datasets dl { margin: 0; padding: 0; }
+.datasets dl div { display: flex; gap: 1rem; padding: 0.5rem 0; border-top: 1px solid #e4eeeb; line-height: 1.45; }
+.datasets dt { flex: 0 0 6.2rem; color: var(--ink-soft); }
+.datasets dd { margin: 0; }
+.datasets p { margin: auto 0 0; padding: 0.9rem 0 0; line-height: 1.5; color: var(--ink-soft); }
+
 /* Start page: how it works */
 .stApp ol.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.75rem; }
 .steps li { counter-increment: step; margin: 0; padding: 1rem 0 0; border-top: 3px solid var(--stay); }
@@ -70,7 +85,7 @@
 
 @media (max-width: 860px) {
   .facts { grid-template-columns: minmax(0, 1fr); }
-  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero, .datasets { grid-template-columns: minmax(0, 1fr); }
   .stApp ol.steps { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 520px) {
