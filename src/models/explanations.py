@@ -55,7 +55,7 @@ class LinearExplainer:
         reasons = []
         for position, effects in enumerate(contributions.to_numpy()):
             strongest = np.argsort(-np.abs(effects), kind="stable")[:n_reasons]
-            customer = data.iloc[position]
+            customer = data.iloc[position].map(_plain)
             reasons.append(
                 [
                     Reason(features[i], customer[features[i]], float(effects[i]))
@@ -63,6 +63,11 @@ class LinearExplainer:
                 ]
             )
         return reasons
+
+
+def _plain(value: Any) -> Any:
+    """Turn a NumPy number into a normal one, so that 2 stays 2 and not 2.0."""
+    return value.item() if isinstance(value, np.generic) else value
 
 
 def original_features(encoded: pd.Index, original: pd.Index) -> list[str]:

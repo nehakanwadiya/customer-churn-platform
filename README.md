@@ -1,7 +1,7 @@
 # Customer Intelligence & Churn Prediction Platform
 
 An end-to-end machine learning system that predicts customer churn and turns the
-predictions into retention insights. Work in progress: Phase 10 (production pipeline).
+predictions into retention insights. Work in progress: Phase 11 (API).
 
 ## Datasets
 
@@ -28,6 +28,19 @@ Telco steps in order:
 | `python -m scripts.explain_telco_model` | Explains what drives the predictions | [Explanations](reports/telco_explanations.md) |
 | `python -m scripts.train_telco` | Tests the final model once and saves it | [Final model](reports/telco_final_model.md) |
 | `python -m scripts.predict_telco customers.csv` | Scores a file with customers | |
+
+To start the prediction service, run this and open <http://127.0.0.1:8000/docs>:
+
+```powershell
+python -m uvicorn api.main:app --port 8000
+```
+
+| Request | What it returns |
+| --- | --- |
+| `GET /health` | Whether the service is ready |
+| `GET /model` | The model version and its test results |
+| `POST /predict` | Risk, decision and reasons for one customer |
+| `POST /predict/batch` | The same for up to 1,000 customers |
 
 KKBox is large, so `configs/config.yaml` stores it in `D:/CICPP_data/kkbox`.
 Create that folder with `raw` and `processed` inside it, or change the two paths.
