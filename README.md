@@ -3,7 +3,7 @@
 Predicts which customers are likely to leave, explains why, and shows for whom a retention
 offer pays off. It covers the whole path from raw data to a monitored service.
 
-Status: the workflow for the Telco dataset is complete. The KKBox workflow comes next.
+Status: the workflow for the Telco dataset is complete. The KKBox workflow is in progress.
 
 ## Results
 
@@ -109,9 +109,17 @@ end-to-end tests, add `--ignore=tests/test_workflow.py`.
 | [KKBox Churn Prediction Challenge](https://www.kaggle.com/c/kkbox-churn-prediction-challenge) | Large-scale, time-based churn modelling |
 
 The two datasets are never combined, and neither is stored in this repository. Download
-them from Kaggle under their own terms. KKBox is large, so `configs/config.yaml` stores it
-in `D:/CICPP_data/kkbox`. Create that folder with `raw` and `processed` inside it, or
-change the two paths.
+them from Kaggle under their own terms.
+
+KKBox is large, so `configs/config.yaml` stores it in `D:/CICPP_data/kkbox`. Create that
+folder with `raw` and `processed` inside it, or change the two paths. Then sign in to
+Kaggle, accept the competition rules, put the ZIP file from "Download All" in `raw`, and
+run:
+
+| Command | What it does |
+| --- | --- |
+| `python -m scripts.import_kkbox` | Unpacks the files and converts them to Parquet |
+| `python -m scripts.validate_kkbox` | Checks the tables and writes a report with totals only |
 
 ## Structure
 

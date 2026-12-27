@@ -40,3 +40,4 @@ datasets:
   kkbox:
     raw_dir: D:/CICPP_data/kkbox/raw
     processed_dir: D:/CICPP_data/kkbox/processed
+    memory_limit: 6GB  # DuckDB uses the disk for everything above
