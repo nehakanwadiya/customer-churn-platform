@@ -14,6 +14,7 @@ NOTICEABLE = 0.1
 LARGE = 0.2
 # With fewer customers, chance alone can push the index above the limit
 MIN_CUSTOMERS = 300
+MISSING = "missing"  # The group of customers without a value
 
 # For each feature, the share of training customers per value or range of values
 Reference = dict[str, dict[str, Any]]
@@ -84,13 +85,18 @@ def describe_drift(index: float) -> str:
 def _count(values: pd.Series, edges: list[float] | None) -> pd.Series:
     if edges is None:
         return values.value_counts()
-    ranges = np.searchsorted(edges, values.to_numpy(), side="left")
-    return pd.Series(ranges).value_counts().reindex(range(len(edges) + 1), fill_value=0)
+    known = values.dropna()
+    ranges = np.searchsorted(edges, known.to_numpy(), side="left")
+    counts = pd.Series(ranges).value_counts()
+    counts = counts.reindex(range(len(edges) + 1), fill_value=0)
+    if len(known) < len(values):
+        counts[MISSING] = len(values) - len(known)
+    return counts
 
 
 def _name(group: str, edges: list[float] | None) -> str:
     """Write a range of numbers as text, and leave other values as they are."""
-    if edges is None:
+    if edges is None or group == MISSING:
         return group
     position = int(group)
     if position == 0:

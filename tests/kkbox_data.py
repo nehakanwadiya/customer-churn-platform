@@ -7,6 +7,10 @@ March 2017. A user ID is just a number written as text.
 from pathlib import Path
 
 import duckdb
+import numpy as np
+import pandas as pd
+
+from src.features.kkbox_features import FEATURES
 
 N_USERS = 400
 
@@ -52,6 +56,21 @@ QUERIES = {
     "user_logs": f"{_LOGS} AND day < DATE '2017-03-01'",
     "user_logs_v2": f"{_LOGS} AND day >= DATE '2017-03-01'",
 }
+
+
+def make_features(n_users: int = 3000) -> tuple[pd.DataFrame, pd.Series]:
+    """Return random features and who churned.
+
+    Users without automatic renewal who hardly listen leave.
+    """
+    random = np.random.default_rng(0)
+    data = pd.DataFrame(
+        {name: random.integers(0, 30, n_users).astype("float32") for name in FEATURES}
+    )
+    data["auto_renew"] = random.integers(0, 2, n_users).astype("float32")
+    data.loc[::5, ["age", "finished_percent"]] = np.nan
+    churned = (data["auto_renew"] == 0) & (data["days_30"] < 10)
+    return data, (churned ^ (random.random(n_users) < 0.05)).astype(int)
 
 
 def write_kkbox_csv_files(folder: Path) -> None:

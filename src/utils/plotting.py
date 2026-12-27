@@ -142,6 +142,26 @@ def draw_score_gaps(
     ax.grid(axis="x")
 
 
+def draw_ranges(ax: Axes, table: pd.DataFrame) -> None:
+    """Draw a score per row with its 95% range, the best on top.
+
+    ``table`` needs the columns ``score``, ``low`` and ``high``.
+    """
+    table = table.sort_values("score")
+    ax.hlines(table.index, table["low"], table["high"], color=AXIS_COLOR, linewidth=3)
+    ax.scatter(table["score"], table.index, s=70, color=STAYED_COLOR, zorder=3)
+    for name, score in table["score"].items():
+        ax.annotate(
+            f"{score:.3f}",
+            xy=(score, name),
+            xytext=(0, 9),
+            textcoords="offset points",
+            ha="center",
+        )
+    ax.margins(y=0.15)
+    ax.grid(axis="x")
+
+
 def draw_calibration(ax: Axes, table: pd.DataFrame) -> None:
     """Draw predicted against real churn. Realistic predictions lie on the line."""
     ax.plot(

@@ -41,3 +41,21 @@ datasets:
     raw_dir: D:/CICPP_data/kkbox/raw
     processed_dir: D:/CICPP_data/kkbox/processed
     memory_limit: 6GB  # DuckDB uses the disk for everything above
+    # Months in which the memberships end. Whether a user churned is known only 30 days
+    # later, so there is always a month between the last training month and the month
+    # that a model is judged on.
+    months:
+      training: [2016-09-01, 2016-10-01, 2016-11-01]  # For choosing the model
+      validation: 2017-01-01
+      final_training: [2016-10-01, 2016-11-01, 2016-12-01]  # For the final model
+      test: 2017-02-01
+      new: 2017-03-01  # Outcome not fully known. Used like new users in production
+    model_version: latest
+    usual_monthly_price: 149  # The most common price, in Taiwan dollars
+    # Assumptions about a retention offer, as for Telco. Money is in Taiwan dollars.
+    retention_offer:
+      cost: 50
+      success_rate: 0.3
+      months_kept: 6
+    tuning_trials: 25
+    tuning_rows: 600000  # A random part of the training rows, to save time

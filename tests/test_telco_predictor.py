@@ -11,11 +11,11 @@ from scripts import predict_telco
 from src.models.explanations import LinearExplainer
 from src.models.model_store import save_model
 from src.models.retention import RetentionOffer
+from src.models.risk_levels import risk_level
 from src.models.telco_models import FINAL_MODEL, build_tuned_model
 from src.models.telco_predictor import (
     InvalidCustomerError,
     TelcoPredictor,
-    risk_level,
 )
 from src.utils.config import load_config
 

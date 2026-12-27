@@ -5,7 +5,7 @@ import streamlit as st
 from dashboard.charts import benefit_curve
 from dashboard.components import current_selection, money, show_chart, show_customer
 from dashboard.customers import LABELS, main_reasons
-from src.models.telco_predictor import RISK_LEVELS
+from src.models.risk_levels import RISK_LEVELS
 from src.utils.colors import CHURNED_COLOR
 
 COLUMNS = {

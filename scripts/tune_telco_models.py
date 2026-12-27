@@ -32,7 +32,7 @@ from src.models.telco_models import (
     build_model,
 )
 from src.models.telco_search_spaces import TUNED_MODELS, suggest_settings
-from src.models.tuning import tune_model
+from src.models.tuning import best_settings, tune_model
 from src.utils.config import load_config, resolve_path
 from src.utils.logger import setup_logging
 from src.utils.markdown import markdown_table
@@ -45,11 +45,6 @@ N_SPLITS = 5
 N_REPEATS = 2
 
 
-def round_setting(value: Any) -> Any:
-    """Keep three significant digits. More would suggest false precision."""
-    return float(f"{value:.3g}") if isinstance(value, float) else value
-
-
 def tune(train: pd.DataFrame, name: str, n_trials: int, seed: int) -> optuna.Study:
     """Search for the best settings of one model."""
     return tune_model(
@@ -60,12 +55,6 @@ def tune(train: pd.DataFrame, name: str, n_trials: int, seed: int) -> optuna.Stu
         n_trials=n_trials,
         seed=seed,
     )
-
-
-def best_settings(study: optuna.Study, name: str) -> dict[str, Any]:
-    """Return the full settings of the best trial, rounded."""
-    best = suggest_settings(optuna.trial.FixedTrial(study.best_params), name)
-    return {setting: round_setting(value) for setting, value in best.items()}
 
 
 def compare_settings(
@@ -276,7 +265,7 @@ def main() -> int:
     for name in TUNED_MODELS:
         logger.info("Tuning %s", name)
         studies[name] = tune(train, name, telco["tuning_trials"], seed)
-        settings[name] = best_settings(studies[name], name)
+        settings[name] = best_settings(studies[name], name, suggest_settings)
         logger.info("    best of %d trials: %s", telco["tuning_trials"], settings[name])
 
     logger.info("Comparing default and tuned settings on other folds")

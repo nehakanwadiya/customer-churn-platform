@@ -1,5 +1,6 @@
-"""Explain the predictions of a linear churn model. Shared by both datasets."""
+"""Explain the predictions of a churn model. Shared by both datasets."""
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any
 
@@ -17,7 +18,31 @@ class Reason:
     effect: float  # In log-odds: above 0 raises the churn risk, below 0 lowers it
 
 
-class LinearExplainer:
+class Explainer(ABC):
+    """Find the features that matter most for a single prediction."""
+
+    @abstractmethod
+    def contributions(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Return SHAP values: one row per customer and one column per feature."""
+
+    def top_reasons(self, data: pd.DataFrame, n_reasons: int) -> list[list[Reason]]:
+        """Return the features with the strongest effect for each customer."""
+        contributions = self.contributions(data)
+        features = contributions.columns
+        reasons = []
+        for position, effects in enumerate(contributions.to_numpy()):
+            strongest = np.argsort(-np.abs(effects), kind="stable")[:n_reasons]
+            customer = data.iloc[position].map(_plain)
+            reasons.append(
+                [
+                    Reason(features[i], customer[features[i]], float(effects[i]))
+                    for i in strongest
+                ]
+            )
+        return reasons
+
+
+class LinearExplainer(Explainer):
     """Compute SHAP values: how much each feature adds to a prediction.
 
     For a linear model they have a simple exact formula: the coefficient times the
@@ -48,21 +73,22 @@ class LinearExplainer:
         encoded = self._preprocessor.transform(data)
         return encoded, (encoded - self._average) * self._coefficients
 
-    def top_reasons(self, data: pd.DataFrame, n_reasons: int) -> list[list[Reason]]:
-        """Return the features with the strongest effect for each customer."""
-        contributions = self.contributions(data)
-        features = contributions.columns
-        reasons = []
-        for position, effects in enumerate(contributions.to_numpy()):
-            strongest = np.argsort(-np.abs(effects), kind="stable")[:n_reasons]
-            customer = data.iloc[position].map(_plain)
-            reasons.append(
-                [
-                    Reason(features[i], customer[features[i]], float(effects[i]))
-                    for i in strongest
-                ]
-            )
-        return reasons
+
+class LightGBMExplainer(Explainer):
+    """Compute the SHAP values of a LightGBM model, which can do this by itself."""
+
+    def __init__(self, model: Pipeline) -> None:
+        self._preprocessor = model.named_steps["preprocessor"]
+        self._booster = model.named_steps["classifier"].booster_
+        self._features = list(self._preprocessor.get_feature_names_out())
+
+    def contributions(self, data: pd.DataFrame) -> pd.DataFrame:
+        """Return one row per customer and one column per feature."""
+        effects = self._booster.predict(
+            self._preprocessor.transform(data), pred_contrib=True
+        )
+        # The last column is the average prediction, which is the same for everyone
+        return pd.DataFrame(effects[:, :-1], columns=self._features, index=data.index)
 
 
 def _plain(value: Any) -> Any:

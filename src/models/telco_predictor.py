@@ -16,10 +16,8 @@ from src.data.telco_cleaning import clean_telco
 from src.models.explanations import LinearExplainer, Reason
 from src.models.model_store import load_model
 from src.models.retention import RetentionOffer
+from src.models.risk_levels import risk_level
 from src.utils.config import resolve_path
-
-# Risk levels for reports and the dashboard, from the highest to the lowest
-RISK_LEVELS = (("High", 0.5), ("Medium", 0.25), ("Low", 0.0))
 
 
 class InvalidCustomerError(ValueError):
@@ -88,11 +86,6 @@ class TelcoPredictor:
                 customers[ID_COLUMN], risks, benefits, reasons, strict=True
             )
         ]
-
-
-def risk_level(risk: float) -> str:
-    """Return the name of the level that a churn risk belongs to."""
-    return next(name for name, minimum in RISK_LEVELS if risk >= minimum)
 
 
 def telco_model_folder(config: dict[str, Any]) -> Path:

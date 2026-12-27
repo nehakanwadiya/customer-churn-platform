@@ -1,7 +1,9 @@
 # Only what the prediction service needs, for a small Docker image.
 # The versions must match requirements.txt. A test checks this.
+duckdb==2.0.1
 fastapi==0.168.5
 joblib==1.6.0
+lightgbm==4.7.0
 numpy==2.5.5
 pandas==3.1.2
 pyarrow==26.0.1

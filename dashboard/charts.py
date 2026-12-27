@@ -60,23 +60,30 @@ def effect_bars(labels: Sequence[str], effects: Sequence[float]) -> go.Figure:
     return figure
 
 
-def benefit_curve(total: Sequence[float], chosen: int) -> go.Figure:
-    """Draw the total benefit for each number of contacted customers."""
+def benefit_curve(
+    total: Sequence[float], chosen: int, step: int = 1, currency: str = "$"
+) -> go.Figure:
+    """Draw the total benefit for each number of contacted customers.
+
+    ``total`` has a value for every ``step`` customers. ``chosen`` is a position in it,
+    counted from 1.
+    """
     figure = go.Figure(
         go.Scatter(
-            x=np.arange(1, len(total) + 1),
+            x=np.arange(1, len(total) + 1) * step,
             y=total,
             mode="lines",
             line={"color": STAYED_COLOR, "width": 2},
-            hovertemplate="<b>$%{y:,.0f}</b><br>%{x:,} customers<extra></extra>",
+            hovertemplate=f"<b>{currency}%{{y:,.0f}}</b><br>%{{x:,}} customers"
+            "<extra></extra>",
         )
     )
     figure.add_scatter(
-        x=[chosen],
+        x=[chosen * step],
         y=[total[chosen - 1]],
         mode="markers+text",
         marker={"color": STAYED_COLOR, "size": 11},
-        text=[f"{chosen:,} customers: ${total[chosen - 1]:,.0f}"],
+        text=[f"{chosen * step:,} contacts: {currency}{total[chosen - 1]:,.0f}"],
         textposition="bottom center",
         hoverinfo="skip",
     )
@@ -87,7 +94,9 @@ def benefit_curve(total: Sequence[float], chosen: int) -> go.Figure:
         margin={"l": 0, "r": 10, "t": 10, "b": 0},
     )
     figure.update_xaxes(title="Contacted customers, best first", showgrid=False)
-    figure.update_yaxes(title="Expected benefit", tickprefix="$", tickformat=",.0f")
+    figure.update_yaxes(
+        title="Expected benefit", tickprefix=currency, tickformat=",.0f"
+    )
     return figure
 
 

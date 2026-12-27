@@ -7,7 +7,13 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from dashboard.charts import effect_bars
-from dashboard.customers import LABELS, ScoredCustomers, describe_effect
+from dashboard.customers import (
+    LABELS,
+    ScoredCustomers,
+    describe_effect,
+    group_risks,
+)
+from src.models.risk_levels import RISK_LEVELS
 from src.models.telco_predictor import TelcoPredictor
 
 SHOWN_EFFECTS = 8
@@ -30,9 +36,30 @@ def show_chart(figure: go.Figure, key: str) -> None:
     st.plotly_chart(figure, key=key, config={"displayModeBar": False})
 
 
-def money(amount: float) -> str:
-    """Write an amount in dollars, with the minus sign in front."""
-    return f"{'-' if amount < 0 else ''}${abs(amount):,.0f}"
+def money(amount: float, currency: str = "$") -> str:
+    """Write an amount of money, with the minus sign in front."""
+    return f"{'-' if amount < 0 else ''}{currency}{abs(amount):,.0f}"
+
+
+def show_risk_levels(table: pd.DataFrame, people: str) -> None:
+    """Show how many customers are in each risk level and how many may leave."""
+    minimums = dict(RISK_LEVELS)
+    levels = group_risks(table, "risk_level").reindex(minimums).dropna()
+    names = [
+        f"{name} ({minimums[name]:.0%} or more)" if minimums[name] else name
+        for name in levels.index
+    ]
+    leaving = levels["customers"] * levels["risk"]
+    st.table(
+        pd.DataFrame(
+            {
+                people: [f"{count:,.0f}" for count in levels["customers"]],
+                "Share": [f"{n / len(table):.0%}" for n in levels["customers"]],
+                "Expected to leave": [f"{count:,.0f}" for count in leaving],
+            },
+            index=pd.Index(names, name="Churn risk"),
+        )
+    )
 
 
 def show_customer(selection: Selection, index: int) -> None:

@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 import numpy as np
+import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
@@ -70,3 +71,53 @@ def brier_gain(
     gains = (np.asarray(before) - churned) ** 2 - (np.asarray(after) - churned) ** 2
     margin = 1.96 * gains.std(ddof=1) / np.sqrt(len(gains))
     return tuple(float(gains.mean() + side * margin) for side in (0, -1, 1))
+
+
+def compare_pr_auc(
+    churned: np.ndarray,
+    probabilities: dict[str, np.ndarray],
+    reference: str,
+    seed: int,
+    n_samples: int = 200,
+) -> pd.DataFrame:
+    """Compare models on the same customers, also when there are many of them.
+
+    Returns the PR-AUC of each model and its gain over ``reference``, both with a 95%
+    range from bootstrap samples. All models get the same samples, so the range of the
+    gain is much smaller than the ranges of the scores.
+    """
+    churned = np.asarray(churned, dtype=float)
+    prepared = {}
+    for name, probability in probabilities.items():
+        order = np.argsort(-np.asarray(probability), kind="stable")
+        ordered = np.asarray(probability)[order]
+        # Customers with the same probability can only be contacted together
+        last_of_group = np.append(np.flatnonzero(np.diff(ordered)), len(ordered) - 1)
+        prepared[name] = order, churned[order], last_of_group
+
+    def score(weights: np.ndarray) -> dict[str, float]:
+        return {
+            name: _weighted_pr_auc(weights[order], labels, last_of_group)
+            for name, (order, labels, last_of_group) in prepared.items()
+        }
+
+    random = np.random.default_rng(seed)
+    # Counting how often a customer is drawn is much faster than drawing rows
+    samples = pd.DataFrame(
+        [score(random.poisson(1, len(churned))) for _ in range(n_samples)]
+    )
+    result = pd.DataFrame({"pr_auc": score(np.ones(len(churned)))})
+    result[["low", "high"]] = samples.quantile([0.025, 0.975]).T
+    result["gain"] = result["pr_auc"] - result.loc[reference, "pr_auc"]
+    gains = samples.sub(samples[reference], axis="index")
+    result[["gain_low", "gain_high"]] = gains.quantile([0.025, 0.975]).T
+    return result
+
+
+def _weighted_pr_auc(
+    weights: np.ndarray, labels: np.ndarray, last_of_group: np.ndarray
+) -> float:
+    found = np.cumsum(weights * labels)[last_of_group]
+    contacted = np.cumsum(weights)[last_of_group]
+    precision = found / np.maximum(contacted, 1)
+    return float(np.sum(np.diff(found, prepend=0) * precision) / found[-1])

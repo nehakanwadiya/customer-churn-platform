@@ -1,5 +1,7 @@
 """Phase 11: the prediction service.
 
+The paths without a prefix are for Telco, and those under /kkbox are for KKBox.
+
 Run from the project root with the virtual environment active, after
 scripts.train_telco:
 
@@ -21,6 +23,7 @@ from fastapi import BackgroundTasks, Body, Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from api import kkbox
 from api.schemas import (
     BatchResponse,
     Customer,
@@ -32,6 +35,7 @@ from api.schemas import (
 )
 from monitoring.prediction_log import PredictionLog
 from monitoring.telco import telco_log_path
+from src.features.kkbox_history import InvalidHistoryError
 from src.models.telco_predictor import (
     CustomerPrediction,
     InvalidCustomerError,
@@ -47,23 +51,26 @@ MAX_BATCH_SIZE = 1000
 
 
 @asynccontextmanager
-async def load_model_at_start(app: FastAPI) -> AsyncIterator[None]:
-    """Load the model once. Without a usable model, the service does not start."""
+async def load_models_at_start(app: FastAPI) -> AsyncIterator[None]:
+    """Load the models once. Without a Telco model, the service does not start."""
     config = load_config()
     setup_logging(config["logging"]["level"])
     version = config["datasets"]["telco"]["model_version"]
     app.state.predictor = load_telco_predictor(config, version)
     app.state.log = PredictionLog(telco_log_path(config))
-    logger.info("Serving model %s", app.state.predictor.version)
+    app.state.kkbox = kkbox.load_if_saved(config)
+    logger.info("Serving Telco model %s", app.state.predictor.version)
     yield
 
 
 app = FastAPI(
     title="Customer churn predictions",
-    description="Churn risk, retention decision and reasons for Telco customers.",
-    version="1.0.0",
-    lifespan=load_model_at_start,
+    description="Churn risk, retention decision and reasons for customers of Telco "
+    "and users of KKBox.",
+    version="1.1.0",
+    lifespan=load_models_at_start,
 )
+app.include_router(kkbox.router)
 
 
 def get_predictor(request: Request) -> TelcoPredictor:
@@ -139,9 +146,8 @@ async def reject_invalid_request(
 
 
 @app.exception_handler(InvalidCustomerError)
-async def reject_invalid_customer(
-    request: Request, error: InvalidCustomerError
-) -> JSONResponse:
+@app.exception_handler(InvalidHistoryError)
+async def reject_invalid_customer(request: Request, error: ValueError) -> JSONResponse:
     """Explain why the data does not fit, for example contradictory services."""
     return JSONResponse({"detail": str(error)}, status_code=422)
 

@@ -1,11 +1,14 @@
 """What the API accepts and returns."""
 
+import math
+from collections.abc import Sequence
 from typing import Annotated, Literal
 
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.data.telco import CATEGORIES
+from src.models.explanations import Reason
 from src.models.telco_predictor import CustomerPrediction
 
 # The allowed values come from the dataset schema, so both always stay the same
@@ -73,7 +76,7 @@ class ReasonResponse(BaseModel):
     """One of the strongest reasons for a prediction."""
 
     feature: str
-    value: str | int | float
+    value: str | int | float | None = Field(description="Empty if it is not known")
     direction: Literal["raises risk", "lowers risk"]
     effect: float = Field(description="Compared with the average customer, in log-odds")
 
@@ -133,14 +136,26 @@ def to_response(prediction: CustomerPrediction, version: str) -> PredictionRespo
         risk_level=prediction.risk_level,
         expected_benefit=round(prediction.expected_benefit, 2),
         contact=prediction.contact,
-        reasons=[
-            ReasonResponse(
-                feature=reason.feature,
-                value=reason.value,
-                direction="raises risk" if reason.effect > 0 else "lowers risk",
-                effect=round(reason.effect, 3),
-            )
-            for reason in prediction.reasons
-        ],
+        reasons=to_reasons(prediction.reasons),
         model_version=version,
     )
+
+
+def to_reasons(reasons: Sequence[Reason]) -> list[ReasonResponse]:
+    """Convert reasons into the API format."""
+    return [
+        ReasonResponse(
+            feature=reason.feature,
+            value=_to_json_value(reason.value),
+            direction="raises risk" if reason.effect > 0 else "lowers risk",
+            effect=round(reason.effect, 3),
+        )
+        for reason in reasons
+    ]
+
+
+def _to_json_value(value: str | int | float) -> str | int | float | None:
+    """Round numbers, and replace missing ones, which JSON does not know."""
+    if not isinstance(value, float):
+        return value
+    return None if math.isnan(value) else round(value, 4)

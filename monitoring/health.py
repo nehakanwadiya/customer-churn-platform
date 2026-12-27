@@ -36,6 +36,7 @@ class Performance:
     expected_roc_auc: float
     predicted_rate: float
     actual_rate: float
+    churn_rate_tolerance: float = CHURN_RATE_TOLERANCE
 
     @property
     def ranks_worse(self) -> bool:
@@ -51,11 +52,14 @@ class Performance:
         difference = abs(self.predicted_rate - self.actual_rate)
         rate = self.actual_rate
         margin = 1.96 * np.sqrt(rate * (1 - rate) / self.customers)
-        return bool(difference > max(CHURN_RATE_TOLERANCE, margin))
+        return bool(difference > max(self.churn_rate_tolerance, margin))
 
 
 def measure_performance(
-    results: pd.DataFrame, expected_roc_auc: float, seed: int
+    results: pd.DataFrame,
+    expected_roc_auc: float,
+    seed: int,
+    churn_rate_tolerance: float = CHURN_RATE_TOLERANCE,
 ) -> Performance | None:
     """Compare predictions with outcomes. Returns None if too few are known."""
     known = results.dropna(subset="churned")
@@ -75,6 +79,7 @@ def measure_performance(
         expected_roc_auc=expected_roc_auc,
         predicted_rate=float(risks.mean()),
         actual_rate=float(churned.mean()),
+        churn_rate_tolerance=churn_rate_tolerance,
     )
 
 

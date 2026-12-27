@@ -5,29 +5,53 @@ scripts.train_telco:
 
     python -m streamlit run dashboard/app.py
 
-Shows the customers of the test set, or those in an uploaded CSV file.
+The Telco pages show the customers of the test set, or those in an uploaded CSV file.
+The KKBox pages show totals for the users of the newest month, and need
+scripts.predict_kkbox.
 """
 
 import io
-from typing import Any
+from datetime import date
+from typing import Any, NamedTuple
 
 import pandas as pd
 import streamlit as st
 
+from dashboard import kkbox
 from dashboard.components import Selection
 from dashboard.customers import ScoredCustomers, add_decisions, score_customers
+from src.data.kkbox import kkbox_files
+from src.data.kkbox_months import kkbox_months
 from src.data.telco import load_test_customers, read_raw_telco
+from src.models.kkbox_predictor import (
+    KKBoxPredictor,
+    load_kkbox_predictor,
+    predictions_path,
+)
 from src.models.model_store import ModelStoreError
 from src.models.retention import RetentionOffer
 from src.models.telco_predictor import TelcoPredictor, load_telco_predictor
 from src.utils.config import load_config, resolve_path
 
-PAGES = [
+TELCO_PAGES = [
     st.Page("views/overview.py", title="Overview", icon=":material/insights:"),
     st.Page("views/offers.py", title="Who to contact", icon=":material/call:"),
     st.Page("views/customer.py", title="Customer", icon=":material/person_search:"),
     st.Page("views/model.py", title="Model quality", icon=":material/verified:"),
 ]
+KKBOX_PAGES = [
+    st.Page("views/kkbox_overview.py", title="Overview", icon=":material/headphones:"),
+    st.Page("views/kkbox_model.py", title="Model quality", icon=":material/verified:"),
+]
+
+
+class KKBoxSelection(NamedTuple):
+    """What the KKBox pages show."""
+
+    month: date
+    users: pd.DataFrame  # Without user IDs
+    offer: RetentionOffer
+    predictor: KKBoxPredictor
 
 
 @st.cache_resource(show_spinner="Loading the model")
@@ -52,11 +76,26 @@ def score(
     return score_customers(_predictor, raw)
 
 
-def choose_offer(defaults: dict[str, Any]) -> RetentionOffer:
+@st.cache_resource(show_spinner="Loading the model")
+def load_kkbox(version: str) -> KKBoxPredictor:
+    return load_kkbox_predictor(load_config(), version)
+
+
+@st.cache_data(show_spinner="Loading the predictions", max_entries=1)
+def load_kkbox_users(path: str, changed_at: float) -> pd.DataFrame:
+    """Load the predictions again only if the file has changed."""
+    return kkbox.prepare_users(pd.read_parquet(path))
+
+
+def choose_offer(defaults: dict[str, Any], currency: str = "$") -> RetentionOffer:
     """Let the user change the assumptions about the retention offer."""
     with st.sidebar.expander("Assumptions about the offer"):
         cost = st.number_input(
-            "Cost per customer ($)", 1.0, None, float(defaults["cost"]), step=5.0
+            f"Cost per contact ({currency})",
+            1.0,
+            None,
+            float(defaults["cost"]),
+            step=5.0,
         )
         success = st.slider(
             "Churners who stay because of it (%)",
@@ -91,10 +130,8 @@ def choose_customers(predictor: TelcoPredictor) -> ScoredCustomers:
     return scored
 
 
-def main() -> None:
-    st.set_page_config("Customer Intelligence", ":material/insights:", layout="wide")
-    page = st.navigation(PAGES)
-    telco = load_config()["datasets"]["telco"]
+def prepare_telco(telco: dict[str, Any]) -> None:
+    """Show the Telco sidebar and hand the selection to the page."""
     try:
         predictor = load_predictor(telco["model_version"])
     except ModelStoreError as error:
@@ -106,6 +143,38 @@ def main() -> None:
     st.sidebar.caption(f"Model {predictor.version}")
     table: pd.DataFrame = add_decisions(scored.table, offer)
     st.session_state["selection"] = Selection(scored, table, predictor)
+
+
+def prepare_kkbox(config: dict[str, Any]) -> None:
+    """Show the KKBox sidebar and hand the selection to the page."""
+    settings = config["datasets"]["kkbox"]
+    month = kkbox_months(config).new
+    try:
+        predictor = load_kkbox(settings["model_version"])
+    except ModelStoreError as error:
+        st.info(f"{error}. Run `python -m scripts.train_kkbox` first.")
+        st.stop()
+    path = predictions_path(kkbox_files(config), month, predictor.version)
+    if not path.is_file():
+        st.info(
+            f"There are no predictions of model {predictor.version} for {month:%B %Y}. "
+            "Run `python -m scripts.predict_kkbox` first."
+        )
+        st.stop()
+    users = load_kkbox_users(str(path), path.stat().st_mtime)
+    offer = choose_offer(settings["retention_offer"], "NT$")
+    st.sidebar.caption(f"Model {predictor.version}")
+    st.session_state["kkbox"] = KKBoxSelection(month, users, offer, predictor)
+
+
+def main() -> None:
+    st.set_page_config("Customer Intelligence", ":material/insights:", layout="wide")
+    page = st.navigation({"Telco": TELCO_PAGES, "KKBox": KKBOX_PAGES})
+    config = load_config()
+    if page in KKBOX_PAGES:
+        prepare_kkbox(config)
+    else:
+        prepare_telco(config["datasets"]["telco"])
     page.run()
 
 

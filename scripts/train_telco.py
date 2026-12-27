@@ -25,8 +25,8 @@ from src.evaluation.metrics import churn_metrics, metric_ranges
 from src.models.model_store import save_model
 from src.models.retention import RetentionOffer
 from src.models.telco_models import FINAL_MODEL, build_tuned_model
+from src.models.risk_levels import RISK_LEVELS
 from src.models.telco_predictor import (
-    RISK_LEVELS,
     CustomerPrediction,
     TelcoPredictor,
     load_telco_predictor,

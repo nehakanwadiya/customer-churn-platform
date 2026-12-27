@@ -121,6 +121,8 @@ run:
 | `python -m scripts.import_kkbox` | Unpacks the files and converts them to Parquet |
 | `python -m scripts.validate_kkbox` | Checks the tables and writes a report with totals only |
 | `python -m scripts.kkbox_eda` | Analyzes who leaves, and checks KKBox's own labels |
+| `python -m scripts.prepare_kkbox` | Calculates the features and outcomes of every month |
+| `python -m scripts.compare_kkbox_models` | Compares algorithms on a later month |
 
 ## Structure
 

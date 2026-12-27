@@ -1,12 +1,15 @@
 """Overview: how large the churn risk is, where it is and what drives it."""
 
-import pandas as pd
 import streamlit as st
 
 from dashboard.charts import importance_bars, risk_bars
-from dashboard.components import current_selection, money, show_chart
+from dashboard.components import (
+    current_selection,
+    money,
+    show_chart,
+    show_risk_levels,
+)
 from dashboard.customers import GROUPS, LABELS, find_insights, group_risks
-from src.models.telco_predictor import RISK_LEVELS
 
 scored, table, _ = current_selection()
 contacts = table[table["contact"]]
@@ -31,23 +34,7 @@ st.markdown("\n".join(f"- {text}" for text in find_insights(table)))
 left, right = st.columns(2, gap="large")
 with left:
     st.subheader("Risk levels")
-    minimums = dict(RISK_LEVELS)
-    levels = group_risks(table, "risk_level").reindex(minimums).dropna()
-    names = [
-        f"{name} ({minimums[name]:.0%} or more)" if minimums[name] else name
-        for name in levels.index
-    ]
-    leaving = levels["customers"] * levels["risk"]
-    st.table(
-        pd.DataFrame(
-            {
-                "Customers": [f"{count:,.0f}" for count in levels["customers"]],
-                "Share": [f"{n / len(table):.0%}" for n in levels["customers"]],
-                "Expected to leave": [f"{count:,.0f}" for count in leaving],
-            },
-            index=pd.Index(names, name="Churn risk"),
-        )
-    )
+    show_risk_levels(table, "Customers")
     st.subheader("Average risk by group")
     column = st.selectbox("Group customers by", GROUPS, format_func=LABELS.get)
     groups = group_risks(table, column)

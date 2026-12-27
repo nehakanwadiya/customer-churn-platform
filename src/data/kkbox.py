@@ -5,6 +5,7 @@ DuckDB reads it from disk in parts and returns only the results.
 """
 
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -72,6 +73,10 @@ class KKBoxFiles:
 
     def parquet(self, table: str) -> Path:
         return self.processed / f"{table}.parquet"
+
+    def features(self, month: date) -> Path:
+        """Return the prepared users whose membership ends in a month."""
+        return self.processed / "features" / f"{month:%Y-%m}.parquet"
 
     @property
     def temporary(self) -> Path:
